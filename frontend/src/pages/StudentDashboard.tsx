@@ -24,7 +24,7 @@ import { PrintModal } from '../components/PrintModal';
 import { UpiPaymentModal } from '../components/UpiPaymentModal';
 
 export const StudentDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -309,7 +309,7 @@ export const StudentDashboard: React.FC = () => {
 
                 <div className="flex items-center space-x-2">
                   <a
-                    href={`/api/v1/documents/${doc.id}/download`}
+                    href={`/api/v1/documents/${doc.id}/view?token=${token}`}
                     target="_blank"
                     rel="noreferrer"
                     className="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition"

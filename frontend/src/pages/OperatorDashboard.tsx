@@ -12,18 +12,26 @@ import {
   ShieldCheck,
   Check,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  Eye,
+  X,
+  Download
 } from 'lucide-react';
 import api from '../api/client';
+import { useAuth } from '../context/AuthContext';
 import { Order } from '../types';
 
 export const OperatorDashboard: React.FC = () => {
+  const { token } = useAuth();
   const [queue, setQueue] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [otpInput, setOtpInput] = useState('');
   const [otpMessage, setOtpMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [filter, setFilter] = useState<'all' | 'queued' | 'printing' | 'ready'>('all');
+  
+  // Document Viewer Modal State
+  const [viewingDoc, setViewingDoc] = useState<{ id: string; name: string } | null>(null);
 
   const fetchQueue = async () => {
     try {
@@ -259,7 +267,7 @@ export const OperatorDashboard: React.FC = () => {
             </div>
             <h3 className="font-bold text-slate-800 text-base">Print queue is all caught up!</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-              Any document uploaded by a student in your college will appear here in real time.
+              Any document uploaded and paid by a student will appear here immediately for printing.
             </p>
           </div>
         ) : (
@@ -269,6 +277,7 @@ export const OperatorDashboard: React.FC = () => {
               const isQueued = order.status === 'queued';
               const isPrinting = order.status === 'printing';
               const isReady = order.status === 'ready_for_pickup';
+              const viewUrl = item?.document_id ? `/api/v1/documents/${item.document_id}/view?token=${token}` : '#';
 
               return (
                 <div key={order.id} className="p-5 hover:bg-slate-50/60 transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -326,18 +335,28 @@ export const OperatorDashboard: React.FC = () => {
 
                   {/* Right: Actions & Status */}
                   <div className="flex items-center space-x-3 self-end lg:self-center">
-                    {/* View File Link */}
+                    {/* View File Action Button */}
                     {item?.document_id && (
-                      <a
-                        href={`/api/v1/documents/${item.document_id}/download`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="p-2 text-slate-500 hover:text-brand-600 rounded-xl hover:bg-brand-50 border border-slate-200 transition flex items-center space-x-1 text-xs font-semibold"
-                        title="Download / View File"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        <span>View File</span>
-                      </a>
+                      <div className="flex items-center space-x-1.5">
+                        <button
+                          onClick={() => setViewingDoc({ id: item.document_id, name: item.original_name || 'Document' })}
+                          className="px-3 py-2 text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-xl transition flex items-center space-x-1.5 text-xs font-bold border border-brand-200 shadow-sm"
+                          title="Preview Document Inside Dashboard"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View File</span>
+                        </button>
+
+                        <a
+                          href={viewUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 border border-slate-200 transition"
+                          title="Open in Full New Tab"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
                     )}
 
                     {/* Status Advance Buttons */}
@@ -381,6 +400,54 @@ export const OperatorDashboard: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Embedded Document Viewer Modal */}
+      {viewingDoc && (
+        <div className="fixed inset-0 z-50 overflow-hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="relative bg-white rounded-3xl max-w-5xl w-full h-[90vh] shadow-2xl border border-slate-200 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            {/* Modal Top Bar */}
+            <div className="p-4 sm:px-6 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+              <div className="flex items-center space-x-3 truncate">
+                <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                  <FileText className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm truncate max-w-md">{viewingDoc.name}</h3>
+                  <span className="text-xs text-slate-500">Student Document Preview</span>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <a
+                  href={`/api/v1/documents/${viewingDoc.id}/view?token=${token}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center space-x-1.5 transition"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Open in New Tab</span>
+                </a>
+
+                <button
+                  onClick={() => setViewingDoc(null)}
+                  className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Document Iframe Content */}
+            <div className="flex-1 bg-slate-100 w-full h-full relative">
+              <iframe
+                src={`/api/v1/documents/${viewingDoc.id}/view?token=${token}`}
+                title={viewingDoc.name}
+                className="w-full h-full border-0"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

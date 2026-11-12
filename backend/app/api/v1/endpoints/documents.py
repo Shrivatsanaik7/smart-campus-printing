@@ -1,11 +1,12 @@
 import os
-from typing import List
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Header
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.security import decode_access_token
 from app.models.user import User, UserRole
 from app.models.document import Document, DocumentStatus
 from app.schemas.document import DocumentOut, DocumentUploadResponse
@@ -119,18 +120,48 @@ def get_document(
     return doc
 
 
+@router.get("/{document_id}/view")
 @router.get("/{document_id}/download")
 def download_document_file(
     document_id: str,
-    current_user: User = Depends(get_current_active_user),
+    token: Optional[str] = Query(None, description="Access token for browser tab navigation"),
+    authorization: Optional[str] = Header(None),
     db: Session = Depends(get_db)
 ):
-    """Securely stream or preview document file."""
+    """
+    Securely stream or view document file inline.
+    Accepts token via Authorization header or ?token= query param for browser tab viewing.
+    """
+    raw_token = token
+    if not raw_token and authorization and authorization.startswith("Bearer "):
+        raw_token = authorization.split(" ")[1]
+
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication token required to view document."
+        )
+
+    payload = decode_access_token(raw_token)
+    if not payload or not payload.get("sub"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired session token."
+        )
+
+    user_id = payload["sub"]
+    user = db.query(User).filter(User.id == user_id, User.is_active == True).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="User account not found or deactivated."
+        )
+
     doc = db.query(Document).filter(Document.id == document_id).first()
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
 
-    if doc.user_id != current_user.id and current_user.role not in [UserRole.ADMIN, UserRole.OPERATOR]:
+    if doc.user_id != user.id and user.role not in [UserRole.ADMIN, UserRole.OPERATOR]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this document.")
 
     if not os.path.exists(doc.file_path):
@@ -138,8 +169,8 @@ def download_document_file(
 
     return FileResponse(
         path=doc.file_path,
-        filename=doc.original_name,
-        media_type=doc.mime_type
+        media_type=doc.mime_type,
+        content_disposition_type="inline"
     )
 
 
