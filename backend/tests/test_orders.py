@@ -6,7 +6,7 @@ from app.models.user import User, UserRole
 
 def test_order_creation_and_operator_queue_flow(client, db, sample_shop, student_user, student_auth_headers):
     """
-    Test complete lifecycle:
+    Test complete lifecycle with auto_pay:
     1. Student uploads document
     2. Student places print order
     3. Order appears in Operator Queue
@@ -20,7 +20,7 @@ def test_order_creation_and_operator_queue_flow(client, db, sample_shop, student
     assert upload_res.status_code == status.HTTP_201_CREATED
     doc_id = upload_res.json()["documents"][0]["id"]
 
-    # 2. Student places order
+    # 2. Student places order with auto_pay=True
     order_res = client.post(
         "/api/v1/orders/create",
         headers=student_auth_headers,
@@ -32,7 +32,8 @@ def test_order_creation_and_operator_queue_flow(client, db, sample_shop, student
             "color_mode": "bw",
             "duplex": "simplex",
             "paper_size": "A4",
-            "notes": "Please staple on top-left"
+            "notes": "Please staple on top-left",
+            "auto_pay": True
         }
     )
     assert order_res.status_code == status.HTTP_201_CREATED
@@ -86,3 +87,68 @@ def test_order_creation_and_operator_queue_flow(client, db, sample_shop, student
     assert otp_res.status_code == status.HTTP_200_OK
     assert otp_res.json()["status"] == "collected"
     assert otp_res.json()["is_collected"] is True
+
+
+def test_order_upi_payment_gate_prevents_premature_queue(client, db, sample_shop, student_user, student_auth_headers):
+    """
+    Test that an unpaid order stays in 'awaiting_payment' and NEVER appears in the operator queue
+    until payment is confirmed!
+    """
+    # 1. Upload doc
+    files = [("files", ("thesis_draft.pdf", io.BytesIO(b"%PDF-1.4 Thesis"), "application/pdf"))]
+    upload_res = client.post("/api/v1/documents/upload", headers=student_auth_headers, files=files)
+    doc_id = upload_res.json()["documents"][0]["id"]
+
+    # 2. Place order with auto_pay=False (Default)
+    order_res = client.post(
+        "/api/v1/orders/create",
+        headers=student_auth_headers,
+        json={
+            "document_id": doc_id,
+            "shop_id": sample_shop.id,
+            "copies": 1,
+            "color_mode": "bw",
+            "duplex": "simplex",
+            "paper_size": "A4",
+            "auto_pay": False
+        }
+    )
+    assert order_res.status_code == status.HTTP_201_CREATED
+    order = order_res.json()
+    assert order["status"] == "awaiting_payment"
+    assert order["pickup_otp"] is None
+    order_id = order["id"]
+
+    # 3. Operator queue must NOT contain this unpaid job
+    operator = db.query(User).filter(User.role == UserRole.OPERATOR).first()
+    if not operator:
+        operator = User(
+            email="test_op2@tei.edu",
+            full_name="Operator 2",
+            hashed_password=hash_password("Pass123!"),
+            role=UserRole.OPERATOR,
+            shop_id=sample_shop.id,
+            is_active=True
+        )
+        db.add(operator)
+        db.commit()
+    op_token = create_access_token(subject=operator.id, role=operator.role)
+    op_headers = {"Authorization": f"Bearer {op_token}"}
+
+    queue_before = client.get("/api/v1/orders/queue", headers=op_headers).json()
+    assert not any(o["id"] == order_id for o in queue_before), "Unpaid order must NOT appear in operator queue!"
+
+    # 4. Student confirms payment
+    pay_res = client.post(
+        f"/api/v1/orders/{order_id}/pay",
+        headers=student_auth_headers,
+        json={"payment_method": "upi", "transaction_id": "UPI-TXN-12345"}
+    )
+    assert pay_res.status_code == status.HTTP_200_OK
+    paid_order = pay_res.json()
+    assert paid_order["status"] == "queued"
+    assert paid_order["pickup_otp"] is not None
+
+    # 5. NOW the order appears in the operator's queue!
+    queue_after = client.get("/api/v1/orders/queue", headers=op_headers).json()
+    assert any(o["id"] == order_id for o in queue_after), "Paid order must now appear in operator queue!"

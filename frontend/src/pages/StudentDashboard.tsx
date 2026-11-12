@@ -14,12 +14,14 @@ import {
   FileSpreadsheet,
   Plus,
   KeyRound,
-  Sparkles
+  CreditCard,
+  ArrowRight
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { DocumentItem, Order } from '../types';
 import { PrintModal } from '../components/PrintModal';
+import { UpiPaymentModal } from '../components/UpiPaymentModal';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -27,6 +29,7 @@ export const StudentDashboard: React.FC = () => {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDocForPrint, setSelectedDocForPrint] = useState<DocumentItem | null>(null);
+  const [orderForPayment, setOrderForPayment] = useState<Order | null>(null);
   const [successBanner, setSuccessBanner] = useState<{ otp: string; orderNumber: string } | null>(null);
 
   const fetchData = async () => {
@@ -46,7 +49,7 @@ export const StudentDashboard: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-    const interval = setInterval(fetchData, 5000);
+    const interval = setInterval(fetchData, 4000);
     return () => clearInterval(interval);
   }, []);
 
@@ -60,12 +63,17 @@ export const StudentDashboard: React.FC = () => {
     }
   };
 
-  const handleOrderSuccess = (newOrder: Order) => {
-    setOrders((prev) => [newOrder, ...prev]);
-    if (newOrder.pickup_otp) {
+  const handleProceedToPayment = (order: Order) => {
+    setSelectedDocForPrint(null);
+    setOrderForPayment(order);
+  };
+
+  const handlePaymentSuccess = (paidOrder: Order) => {
+    setOrders((prev) => [paidOrder, ...prev.filter((o) => o.id !== paidOrder.id)]);
+    if (paidOrder.pickup_otp) {
       setSuccessBanner({
-        otp: newOrder.pickup_otp,
-        orderNumber: newOrder.order_number,
+        otp: paidOrder.pickup_otp,
+        orderNumber: paidOrder.order_number,
       });
     }
     fetchData();
@@ -89,7 +97,7 @@ export const StudentDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-      {/* Success Banner when Order Placed */}
+      {/* Success Banner when Order Paid & Queued */}
       {successBanner && (
         <div className="mb-8 p-6 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-3xl text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-in slide-in-from-top-4 duration-300">
           <div className="flex items-center space-x-4">
@@ -97,9 +105,9 @@ export const StudentDashboard: React.FC = () => {
               <CheckCircle2 className="w-7 h-7 text-white" />
             </div>
             <div>
-              <h3 className="text-lg font-bold">Print Order Queued Successfully!</h3>
+              <h3 className="text-lg font-bold">Payment Verified & Print Job Dispatched!</h3>
               <p className="text-xs text-emerald-100 mt-0.5">
-                Order #{successBanner.orderNumber} is now sent to the shop operator workstation.
+                Order #{successBanner.orderNumber} is now live on the shop operator queue.
               </p>
             </div>
           </div>
@@ -118,7 +126,7 @@ export const StudentDashboard: React.FC = () => {
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Student Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Welcome back, <span className="font-semibold text-slate-800">{user?.full_name}</span>. Manage your documents and print jobs.
+            Welcome back, <span className="font-semibold text-slate-800">{user?.full_name}</span>. Manage your documents, payments, and print jobs.
           </p>
         </div>
         <Link
@@ -145,13 +153,15 @@ export const StudentDashboard: React.FC = () => {
 
         <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Print Orders</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Print Queue</span>
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900">{activeOrders.length}</div>
-          <span className="text-xs text-slate-400 mt-1 block">In print queue / ready</span>
+          <div className="mt-3 text-2xl font-bold text-slate-900">
+            {orders.filter((o) => o.status === 'queued' || o.status === 'printing').length}
+          </div>
+          <span className="text-xs text-slate-400 mt-1 block">Sent to printer</span>
         </div>
 
         <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
@@ -168,59 +178,77 @@ export const StudentDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Active Print Orders Section */}
+      {/* Active Orders Section */}
       {activeOrders.length > 0 && (
         <div className="mb-10 bg-white border border-brand-200 rounded-2xl shadow-sm overflow-hidden">
           <div className="p-5 border-b border-brand-100 bg-brand-50/50 flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Printer className="w-5 h-5 text-brand-600" />
-              <h2 className="text-base font-bold text-brand-900">Active Print Queue & Pickup Tokens</h2>
+              <h2 className="text-base font-bold text-brand-900">My Orders & Pickup Tokens</h2>
             </div>
-            <span className="text-xs font-semibold text-brand-600">Auto-updating</span>
+            <span className="text-xs font-semibold text-brand-600">Auto-sync active</span>
           </div>
 
           <div className="divide-y divide-slate-100">
-            {activeOrders.map((order) => (
-              <div key={order.id} className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="font-bold text-slate-900 text-sm">#{order.order_number}</span>
-                    <span className="text-xs text-slate-400">•</span>
-                    <span className="text-xs text-slate-600 font-medium">{order.shop_name}</span>
-                  </div>
-                  <div className="text-xs text-slate-500 mt-1">
-                    {order.items.map((it) => (
-                      <span key={it.id}>
-                        {it.original_name} ({it.copies} copies • {it.color_mode.toUpperCase()} • ₹{order.total_amount.toFixed(2)})
-                      </span>
-                    ))}
-                  </div>
-                </div>
+            {activeOrders.map((order) => {
+              const isAwaitingPayment = order.status === 'awaiting_payment';
+              const isReady = order.status === 'ready_for_pickup';
 
-                <div className="flex items-center space-x-4">
-                  {/* Status Badge */}
-                  <span
-                    className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
-                      order.status === 'ready_for_pickup'
-                        ? 'bg-emerald-100 text-emerald-800 animate-bounce'
-                        : order.status === 'printing'
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-indigo-100 text-indigo-800'
-                    }`}
-                  >
-                    {order.status === 'ready_for_pickup' ? 'Ready for Pickup!' : order.status}
-                  </span>
+              return (
+                <div key={order.id} className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div>
+                    <div className="flex items-center space-x-2">
+                      <span className="font-bold text-slate-900 text-sm">#{order.order_number}</span>
+                      <span className="text-xs text-slate-400">•</span>
+                      <span className="text-xs text-slate-600 font-medium">{order.shop_name}</span>
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1">
+                      {order.items.map((it) => (
+                        <span key={it.id}>
+                          {it.original_name} ({it.copies} copies • {it.color_mode.toUpperCase()} • ₹{order.total_amount.toFixed(2)})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
 
-                  {/* Pickup OTP Box */}
-                  <div className="bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-center">
-                    <span className="text-[10px] uppercase text-slate-400 block font-semibold">Pickup OTP</span>
-                    <span className="text-base font-mono font-bold tracking-widest text-emerald-400">
-                      {order.pickup_otp || '----'}
+                  <div className="flex items-center space-x-3">
+                    {/* Status Badge */}
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                        isAwaitingPayment
+                          ? 'bg-rose-100 text-rose-800'
+                          : isReady
+                          ? 'bg-emerald-100 text-emerald-800 animate-bounce'
+                          : order.status === 'printing'
+                          ? 'bg-amber-100 text-amber-800'
+                          : 'bg-indigo-100 text-indigo-800'
+                      }`}
+                    >
+                      {isAwaitingPayment ? 'Awaiting Payment' : isReady ? 'Ready for Pickup!' : order.status}
                     </span>
+
+                    {/* Pay Now Button if awaiting payment */}
+                    {isAwaitingPayment ? (
+                      <button
+                        onClick={() => setOrderForPayment(order)}
+                        className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center space-x-1 shadow-sm"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" />
+                        <span>Pay ₹{order.total_amount.toFixed(2)}</span>
+                      </button>
+                    ) : (
+                      /* Pickup OTP Box once paid */
+                      <div className="bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-center">
+                        <span className="text-[10px] uppercase text-slate-400 block font-semibold">Pickup OTP</span>
+                        <span className="text-base font-mono font-bold tracking-widest text-emerald-400">
+                          {order.pickup_otp || '----'}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -249,7 +277,7 @@ export const StudentDashboard: React.FC = () => {
             </div>
             <h3 className="font-semibold text-slate-800 text-base">No documents uploaded yet</h3>
             <p className="text-slate-500 text-sm mt-1 max-w-sm mx-auto">
-              Upload your assignments, notes, or slides to configure print settings and print online.
+              Upload your assignments, notes, or slides to configure print settings and pay online.
             </p>
             <Link
               to="/upload"
@@ -298,7 +326,6 @@ export const StudentDashboard: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </button>
 
-                  {/* Print Document Button opens the Modal */}
                   <button
                     onClick={() => setSelectedDocForPrint(doc)}
                     className="ml-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm"
@@ -313,11 +340,18 @@ export const StudentDashboard: React.FC = () => {
         )}
       </div>
 
-      {/* Print Configuration Modal */}
+      {/* 1. Print Configuration Modal */}
       <PrintModal
         document={selectedDocForPrint}
         onClose={() => setSelectedDocForPrint(null)}
-        onOrderSuccess={handleOrderSuccess}
+        onProceedToPayment={handleProceedToPayment}
+      />
+
+      {/* 2. UPI Payment Scanner Modal (Demo Scan & Proceed) */}
+      <UpiPaymentModal
+        order={orderForPayment}
+        onClose={() => setOrderForPayment(null)}
+        onPaymentSuccess={handlePaymentSuccess}
       />
     </div>
   );

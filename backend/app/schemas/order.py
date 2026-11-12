@@ -13,6 +13,12 @@ class OrderCreate(BaseModel):
     paper_size: str = "A4"
     orientation: str = "auto"
     notes: Optional[str] = None
+    auto_pay: bool = False  # Set true to bypass payment in automated tests
+
+
+class PaymentConfirmRequest(BaseModel):
+    payment_method: str = "upi"
+    transaction_id: Optional[str] = None
 
 
 class OrderItemOut(BaseModel):

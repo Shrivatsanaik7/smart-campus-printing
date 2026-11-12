@@ -9,7 +9,8 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
-  Sparkles
+  Sparkles,
+  CreditCard
 } from 'lucide-react';
 import api from '../api/client';
 import { DocumentItem, College, Shop, Order } from '../types';
@@ -17,13 +18,13 @@ import { DocumentItem, College, Shop, Order } from '../types';
 interface PrintModalProps {
   document: DocumentItem | null;
   onClose: () => void;
-  onOrderSuccess: (order: Order) => void;
+  onProceedToPayment: (order: Order) => void;
 }
 
 export const PrintModal: React.FC<PrintModalProps> = ({
   document: doc,
   onClose,
-  onOrderSuccess,
+  onProceedToPayment,
 }) => {
   const [colleges, setColleges] = useState<College[]>([]);
   const [selectedShopId, setSelectedShopId] = useState<string>('');
@@ -66,7 +67,6 @@ export const PrintModal: React.FC<PrintModalProps> = ({
   } else if (colorMode === 'color') {
     estimatedPrice = totalDocPages * colorRate * copies;
   } else {
-    // auto detect
     const colorP = doc.color_pages_count || 0;
     const bwP = Math.max(0, totalDocPages - colorP);
     estimatedPrice = (bwP * bwRate + colorP * colorRate) * copies;
@@ -82,6 +82,7 @@ export const PrintModal: React.FC<PrintModalProps> = ({
     setIsSubmitting(true);
 
     try {
+      // Create order with auto_pay=false (awaits UPI payment verification)
       const res = await api.post<Order>('/orders/create', {
         document_id: doc.id,
         shop_id: selectedShopId,
@@ -92,9 +93,10 @@ export const PrintModal: React.FC<PrintModalProps> = ({
         paper_size: paperSize,
         orientation: 'auto',
         notes: notes || undefined,
+        auto_pay: false
       });
 
-      onOrderSuccess(res.data);
+      onProceedToPayment(res.data);
       onClose();
     } catch (err: any) {
       setError(err.response?.data?.detail || 'Failed to place print order. Please try again.');
@@ -299,7 +301,7 @@ export const PrintModal: React.FC<PrintModalProps> = ({
             </div>
           </div>
 
-          {/* Price Summary & Submit */}
+          {/* Price Summary & Proceed to Payment Button */}
           <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
             <div>
               <span className="text-xs text-slate-500 block">Total Amount</span>
@@ -317,8 +319,8 @@ export const PrintModal: React.FC<PrintModalProps> = ({
                 <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
               ) : (
                 <>
-                  <Printer className="w-4 h-4" />
-                  <span>Send to Print Queue</span>
+                  <CreditCard className="w-4 h-4" />
+                  <span>Proceed to UPI Payment →</span>
                 </>
               )}
             </button>

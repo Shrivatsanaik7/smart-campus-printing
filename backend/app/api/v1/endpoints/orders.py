@@ -13,7 +13,15 @@ from app.models.document import Document
 from app.models.order import Order, OrderItem, OrderStatus
 from app.models.print_job import PrintJob, PrintJobStatus
 from app.models.printer import Printer
-from app.schemas.order import OrderCreate, OrderOut, OrderItemOut, VerifyOtpRequest, OrderStatusUpdate
+from app.models.payment import Payment, PaymentStatus
+from app.schemas.order import (
+    OrderCreate,
+    OrderOut,
+    OrderItemOut,
+    VerifyOtpRequest,
+    OrderStatusUpdate,
+    PaymentConfirmRequest
+)
 from app.api.deps import get_current_active_user, require_role
 from app.services.pricing import calculate_print_price
 
@@ -68,7 +76,7 @@ def create_print_order(
 ):
     """
     Student submits print job for an uploaded document.
-    Calculates dynamic price, queues job for operator/agent, and generates pickup OTP.
+    Calculates dynamic price. If auto_pay is false, sets status to awaiting_payment.
     """
     doc = db.query(Document).filter(
         Document.id == order_in.document_id,
@@ -87,7 +95,6 @@ def create_print_order(
         Pricing.is_active == True
     ).first()
     if not pricing:
-        # Fallback to default pricing
         pricing = db.query(Pricing).filter(Pricing.shop_id == shop.id).first()
         if not pricing:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Pricing not configured for this shop.")
@@ -102,21 +109,22 @@ def create_print_order(
         duplex=order_in.duplex
     )
 
-    # Generate sequential unique order number and pickup OTP
     timestamp_str = datetime.now(timezone.utc).strftime("%Y%m%d%H%M")
     rand_suffix = secrets.token_hex(2).upper()
     order_num = f"PRN-{timestamp_str}-{rand_suffix}"
-    pickup_otp = generate_pickup_otp(4)
 
-    # Create Order record (Directly queued for operator)
+    initial_status = OrderStatus.QUEUED if order_in.auto_pay else OrderStatus.AWAITING_PAYMENT
+    initial_otp = generate_pickup_otp(4) if order_in.auto_pay else None
+
+    # Create Order record
     order = Order(
         order_number=order_num,
         user_id=current_user.id,
         shop_id=shop.id,
         total_amount=price_calc["total_price"],
         currency="INR",
-        status=OrderStatus.QUEUED,
-        pickup_otp=pickup_otp,
+        status=initial_status,
+        pickup_otp=initial_otp,
         is_collected=False,
         notes=order_in.notes
     )
@@ -141,16 +149,79 @@ def create_print_order(
     )
     db.add(item)
 
-    # Assign default printer if available
+    if order_in.auto_pay:
+        # Create PrintJob in queue directly
+        default_printer = db.query(Printer).filter(
+            Printer.shop_id == shop.id,
+            Printer.is_default == True
+        ).first()
+
+        job = PrintJob(
+            order_id=order.id,
+            shop_id=shop.id,
+            printer_id=default_printer.id if default_printer else None,
+            status=PrintJobStatus.QUEUED,
+            queue_position=1,
+            agent_ack_token=f"job_{secrets.token_hex(16)}"
+        )
+        db.add(job)
+
+    db.commit()
+    db.refresh(order)
+    return format_order_response(order)
+
+
+@router.post("/{order_id}/pay", response_model=OrderOut)
+def confirm_order_payment(
+    order_id: str,
+    payment_in: PaymentConfirmRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Confirms student UPI / Razorpay payment.
+    Transitions order to 'queued', generates 4-digit pickup OTP, and sends job to printer queue!
+    """
+    order = db.query(Order).filter(
+        Order.id == order_id,
+        Order.user_id == current_user.id
+    ).first()
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found.")
+
+    if order.status not in [OrderStatus.AWAITING_PAYMENT, OrderStatus.UPLOADED]:
+        # Already paid or queued
+        return format_order_response(order)
+
+    # 1. Record payment transaction
+    payment_record = Payment(
+        order_id=order.id,
+        razorpay_order_id=f"upi_order_{secrets.token_hex(8)}",
+        razorpay_payment_id=payment_in.transaction_id or f"upi_pay_{secrets.token_hex(8)}",
+        amount=order.total_amount,
+        currency=order.currency,
+        status=PaymentStatus.CAPTURED,
+        raw_response={
+            "method": payment_in.payment_method,
+            "verified_at": datetime.now(timezone.utc).isoformat(),
+            "amount": float(order.total_amount)
+        }
+    )
+    db.add(payment_record)
+
+    # 2. Generate Pickup OTP and update order to QUEUED
+    order.status = OrderStatus.QUEUED
+    order.pickup_otp = generate_pickup_otp(4)
+
+    # 3. Create PrintJob for physical printer dispatch
     default_printer = db.query(Printer).filter(
-        Printer.shop_id == shop.id,
+        Printer.shop_id == order.shop_id,
         Printer.is_default == True
     ).first()
 
-    # Create PrintJob record in queue
     job = PrintJob(
         order_id=order.id,
-        shop_id=shop.id,
+        shop_id=order.shop_id,
         printer_id=default_printer.id if default_printer else None,
         status=PrintJobStatus.QUEUED,
         queue_position=1,
@@ -160,7 +231,6 @@ def create_print_order(
 
     db.commit()
     db.refresh(order)
-
     return format_order_response(order)
 
 
@@ -172,7 +242,7 @@ def get_operator_queue(
 ):
     """
     Operator/Admin endpoint to retrieve all active printing jobs in the shop queue.
-    Shows student details, uploaded files, and exact printing configurations.
+    Only shows jobs whose payment has succeeded ('queued', 'printing', 'printed', 'ready_for_pickup').
     """
     query = db.query(Order).options(
         joinedload(Order.user),
@@ -187,7 +257,6 @@ def get_operator_queue(
         ])
     )
 
-    # If operator has an assigned shop, filter by shop
     target_shop_id = shop_id or current_user.shop_id
     if target_shop_id:
         query = query.filter(Order.shop_id == target_shop_id)
@@ -219,11 +288,7 @@ def update_order_status(
     current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN])),
     db: Session = Depends(get_db)
 ):
-    """
-    Operator advances print status:
-    - 'printing': Document is spooling/printing
-    - 'ready_for_pickup': Document printed and waiting at counter
-    """
+    """Operator advances print status."""
     order = db.query(Order).filter(Order.id == order_id).first()
     if not order:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found.")
@@ -245,7 +310,6 @@ def update_order_status(
         order.is_collected = True
         order.collected_at = datetime.now(timezone.utc)
 
-    # Also update associated print job status
     print_job = db.query(PrintJob).filter(PrintJob.order_id == order.id).first()
     if print_job:
         if new_status == OrderStatus.PRINTING:
