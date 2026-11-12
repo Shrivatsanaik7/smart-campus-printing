@@ -1,3 +1,8 @@
+from app.schemas.document import (
+    DocumentBase,
+    DocumentOut,
+    DocumentUploadResponse
+)
 from app.schemas.user import (
     UserBase,
     UserCreate,
