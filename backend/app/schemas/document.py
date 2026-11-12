@@ -26,3 +26,13 @@ class DocumentOut(DocumentBase):
 class DocumentUploadResponse(BaseModel):
     message: str
     documents: List[DocumentOut]
+
+
+class PhotoGridRequest(BaseModel):
+    document_ids: List[str]
+    layout: str = "4"  # "1", "2_v", "2_h", "4", "6", "8", "9", "12", "16"
+    margin_type: str = "compact"  # "none", "compact", "normal"
+    show_cut_lines: bool = True
+    orientation: str = "portrait"  # "portrait", "landscape"
+    repeat_to_fill: bool = False
+    output_title: Optional[str] = "Photo_Grid_A4.pdf"

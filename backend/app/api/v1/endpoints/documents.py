@@ -1,4 +1,5 @@
 import os
+import uuid
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Query, Header
 from fastapi.responses import FileResponse
@@ -9,10 +10,11 @@ from app.core.database import get_db
 from app.core.security import decode_access_token
 from app.models.user import User, UserRole
 from app.models.document import Document, DocumentStatus
-from app.schemas.document import DocumentOut, DocumentUploadResponse
+from app.schemas.document import DocumentOut, DocumentUploadResponse, PhotoGridRequest
 from app.api.deps import get_current_active_user
 from app.services.storage import save_upload_file, delete_file
 from app.services.pdf_analyzer import analyze_document_file
+from app.services.image_grid import create_photo_grid_sheet
 
 router = APIRouter()
 
@@ -40,7 +42,6 @@ def upload_documents(
         filename = file.filename or "uploaded_document"
         stored_name, file_path, file_size, mime_type = save_upload_file(file)
 
-        # Analyze pages and color if it is PDF or image
         ext = os.path.splitext(filename)[1].lower()
         total_pages = 1
         bw_count = 1
@@ -89,6 +90,81 @@ def upload_documents(
         message=f"Successfully uploaded and analyzed {len(saved_documents)} document(s).",
         documents=[DocumentOut.model_validate(doc) for doc in saved_documents]
     )
+
+
+@router.post("/create-photo-grid", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
+def create_photo_grid(
+    grid_in: PhotoGridRequest,
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Combines uploaded photos into an MS Word / Canva style A4 printable sheet
+    (e.g. 1, 2, 4, 6, 8, 9, 12, or 16 photos per page) with proportional scaling and cut lines.
+    """
+    if not grid_in.document_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No document IDs specified.")
+
+    docs = db.query(Document).filter(
+        Document.id.in_(grid_in.document_ids),
+        Document.user_id == current_user.id
+    ).all()
+    if not docs:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Specified photos not found.")
+
+    # Collect source file paths (preserve order)
+    docs_map = {d.id: d for d in docs}
+    photo_paths = []
+    for d_id in grid_in.document_ids:
+        if d_id in docs_map and os.path.exists(docs_map[d_id].file_path):
+            photo_paths.append(docs_map[d_id].file_path)
+
+    if not photo_paths:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No valid photo files found on disk.")
+
+    # Destination paths
+    stored_name = f"grid_{uuid.uuid4().hex}.pdf"
+    output_pdf_path = os.path.join(settings.UPLOAD_DIR, stored_name)
+    previews_dir = os.path.join(settings.UPLOAD_DIR, "previews")
+
+    try:
+        create_photo_grid_sheet(
+            image_paths=photo_paths,
+            output_pdf_path=output_pdf_path,
+            layout=grid_in.layout,
+            margin_type=grid_in.margin_type,
+            show_cut_lines=grid_in.show_cut_lines,
+            orientation=grid_in.orientation,
+            repeat_to_fill=grid_in.repeat_to_fill
+        )
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Grid generation failed: {str(e)}")
+
+    # Analyze generated A4 PDF
+    analysis = analyze_document_file(output_pdf_path, previews_dir, stored_name)
+    file_size = os.path.getsize(output_pdf_path)
+
+    # Save as new document ready for printing
+    doc_title = grid_in.output_title or f"Photo_Grid_{grid_in.layout}x.pdf"
+    new_doc = Document(
+        user_id=current_user.id,
+        original_name=doc_title,
+        stored_name=stored_name,
+        file_path=output_pdf_path,
+        file_size=file_size,
+        mime_type="application/pdf",
+        status=DocumentStatus.ANALYZED,
+        total_pages=analysis["total_pages"],
+        bw_pages_count=analysis["bw_pages_count"],
+        color_pages_count=analysis["color_pages_count"],
+        page_details=analysis["page_details"],
+        preview_path=analysis["preview_path"]
+    )
+    db.add(new_doc)
+    db.commit()
+    db.refresh(new_doc)
+
+    return DocumentOut.model_validate(new_doc)
 
 
 @router.get("/", response_model=List[DocumentOut])

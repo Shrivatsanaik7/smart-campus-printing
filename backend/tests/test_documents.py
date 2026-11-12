@@ -101,3 +101,40 @@ def test_document_cross_user_isolation(client, db, sample_college, student_auth_
     # Other student tries to delete it -> HTTP 403 Forbidden
     del_res = client.delete(f"/api/v1/documents/{doc_id}", headers=other_headers)
     assert del_res.status_code == status.HTTP_403_FORBIDDEN
+
+
+def test_create_photo_grid_sheet(client, student_auth_headers):
+    """Test generating a Canva-style multi-photo A4 sheet layout."""
+    from PIL import Image
+
+    # Create a small valid test PNG image
+    img_byte_arr = io.BytesIO()
+    img = Image.new("RGB", (100, 100), color="blue")
+    img.save(img_byte_arr, format="PNG")
+    img_byte_arr.seek(0)
+
+    files = [
+        ("files", ("avatar.png", img_byte_arr, "image/png"))
+    ]
+    upload_res = client.post("/api/v1/documents/upload", headers=student_auth_headers, files=files)
+    assert upload_res.status_code == status.HTTP_201_CREATED
+    uploaded_doc_id = upload_res.json()["documents"][0]["id"]
+
+    # Request Canva photo grid layout (4 photos per A4 page, repeat to fill)
+    grid_payload = {
+        "document_ids": [uploaded_doc_id],
+        "layout": "4",
+        "margin_type": "compact",
+        "show_cut_lines": True,
+        "orientation": "portrait",
+        "repeat_to_fill": True,
+        "output_title": "Custom_Grid.pdf"
+    }
+
+    grid_res = client.post("/api/v1/documents/create-photo-grid", headers=student_auth_headers, json=grid_payload)
+    assert grid_res.status_code == status.HTTP_201_CREATED
+    grid_data = grid_res.json()
+    assert grid_data["original_name"] == "Custom_Grid.pdf"
+    assert grid_data["mime_type"] == "application/pdf"
+    assert grid_data["total_pages"] == 1
+    assert grid_data["file_size"] > 0

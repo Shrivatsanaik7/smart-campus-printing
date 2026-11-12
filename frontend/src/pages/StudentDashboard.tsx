@@ -15,13 +15,15 @@ import {
   Plus,
   KeyRound,
   CreditCard,
-  ArrowRight
+  ArrowRight,
+  LayoutGrid
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { DocumentItem, Order } from '../types';
 import { PrintModal } from '../components/PrintModal';
 import { UpiPaymentModal } from '../components/UpiPaymentModal';
+import { PhotoLayoutModal } from '../components/PhotoLayoutModal';
 
 export const StudentDashboard: React.FC = () => {
   const { user, token } = useAuth();
@@ -30,6 +32,7 @@ export const StudentDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [selectedDocForPrint, setSelectedDocForPrint] = useState<DocumentItem | null>(null);
   const [orderForPayment, setOrderForPayment] = useState<Order | null>(null);
+  const [isPhotoLayoutOpen, setIsPhotoLayoutOpen] = useState(false);
   const [successBanner, setSuccessBanner] = useState<{ otp: string; orderNumber: string } | null>(null);
 
   const fetchData = async () => {
@@ -77,6 +80,12 @@ export const StudentDashboard: React.FC = () => {
       });
     }
     fetchData();
+  };
+
+  const handlePhotoLayoutCreated = (newDoc: DocumentItem) => {
+    setDocuments((prev) => [newDoc, ...prev]);
+    // Immediately open print modal for this newly created sheet
+    setSelectedDocForPrint(newDoc);
   };
 
   const formatFileSize = (bytes: number) => {
@@ -129,13 +138,24 @@ export const StudentDashboard: React.FC = () => {
             Welcome back, <span className="font-semibold text-slate-800">{user?.full_name}</span>. Manage your documents, payments, and print jobs.
           </p>
         </div>
-        <Link
-          to="/upload"
-          className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-semibold shadow-sm hover:bg-brand-700 transition"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Upload Document</span>
-        </Link>
+        <div className="flex items-center space-x-3">
+          {/* Canva Photo Grid Button */}
+          <button
+            onClick={() => setIsPhotoLayoutOpen(true)}
+            className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-sm hover:bg-indigo-100 transition shadow-sm"
+          >
+            <LayoutGrid className="w-4 h-4 text-indigo-600" />
+            <span>Multi-Photo A4 Grid</span>
+          </button>
+
+          <Link
+            to="/upload"
+            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-semibold shadow-sm hover:bg-brand-700 transition"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Upload Document</span>
+          </Link>
+        </div>
       </div>
 
       {/* Summary Stat Cards */}
@@ -212,7 +232,6 @@ export const StudentDashboard: React.FC = () => {
                   </div>
 
                   <div className="flex items-center space-x-3">
-                    {/* Status Badge */}
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
                         isAwaitingPayment
@@ -227,7 +246,6 @@ export const StudentDashboard: React.FC = () => {
                       {isAwaitingPayment ? 'Awaiting Payment' : isReady ? 'Ready for Pickup!' : order.status}
                     </span>
 
-                    {/* Pay Now Button if awaiting payment */}
                     {isAwaitingPayment ? (
                       <button
                         onClick={() => setOrderForPayment(order)}
@@ -237,7 +255,6 @@ export const StudentDashboard: React.FC = () => {
                         <span>Pay ₹{order.total_amount.toFixed(2)}</span>
                       </button>
                     ) : (
-                      /* Pickup OTP Box once paid */
                       <div className="bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-center">
                         <span className="text-[10px] uppercase text-slate-400 block font-semibold">Pickup OTP</span>
                         <span className="text-base font-mono font-bold tracking-widest text-emerald-400">
@@ -347,11 +364,19 @@ export const StudentDashboard: React.FC = () => {
         onProceedToPayment={handleProceedToPayment}
       />
 
-      {/* 2. UPI Payment Scanner Modal (Demo Scan & Proceed) */}
+      {/* 2. UPI Payment Scanner Modal */}
       <UpiPaymentModal
         order={orderForPayment}
         onClose={() => setOrderForPayment(null)}
         onPaymentSuccess={handlePaymentSuccess}
+      />
+
+      {/* 3. Canva-Style Photo Grid Layout Modal */}
+      <PhotoLayoutModal
+        availableDocs={documents}
+        isOpen={isPhotoLayoutOpen}
+        onClose={() => setIsPhotoLayoutOpen(false)}
+        onLayoutCreated={handlePhotoLayoutCreated}
       />
     </div>
   );
