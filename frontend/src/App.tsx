@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { UploadPage } from './pages/UploadPage';
+import { OperatorDashboard } from './pages/OperatorDashboard';
 
 const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
@@ -50,6 +51,14 @@ export const App: React.FC = () => {
                 element={
                   <ProtectedRoute>
                     <UploadPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/operator"
+                element={
+                  <ProtectedRoute>
+                    <OperatorDashboard />
                   </ProtectedRoute>
                 }
               />

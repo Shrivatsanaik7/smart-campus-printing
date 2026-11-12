@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Printer, UploadCloud, LayoutDashboard, LogOut, User as UserIcon, Shield } from 'lucide-react';
+import { Printer, UploadCloud, LayoutDashboard, LogOut, Shield, Wrench } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const Navbar: React.FC = () => {
@@ -30,35 +30,42 @@ export const Navbar: React.FC = () => {
             <Link
               to="/dashboard"
               className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${
-                isActive('/dashboard') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                isActive('/dashboard') ? 'bg-brand-50 text-brand-700 font-bold' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
               }`}
             >
               <LayoutDashboard className="w-4 h-4" />
-              <span className="hidden sm:inline">Dashboard</span>
+              <span className="hidden sm:inline">Student Dashboard</span>
             </Link>
 
             <Link
               to="/upload"
               className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition ${
-                isActive('/upload') ? 'bg-brand-600 text-white shadow-sm shadow-brand-500/20' : 'bg-brand-50 text-brand-700 hover:bg-brand-100'
+                isActive('/upload') ? 'bg-brand-600 text-white shadow-sm' : 'bg-brand-50 text-brand-700 hover:bg-brand-100'
               }`}
             >
               <UploadCloud className="w-4 h-4" />
-              <span>Upload Files</span>
+              <span>Upload</span>
             </Link>
 
-            {user?.role && ['admin', 'operator'].includes(user.role) && (
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                <Shield className="w-3 h-3 mr-1" />
-                {user.role.toUpperCase()}
-              </span>
-            )}
+            {/* Operator Queue Tab */}
+            <Link
+              to="/operator"
+              className={`flex items-center space-x-1.5 px-3 py-2 rounded-lg text-sm font-medium transition ${
+                isActive('/operator') ? 'bg-amber-100 text-amber-900 font-bold' : 'text-amber-800 bg-amber-50 hover:bg-amber-100'
+              }`}
+              title="Shop Operator Queue Management"
+            >
+              <Wrench className="w-4 h-4 text-amber-700" />
+              <span>Operator Queue</span>
+            </Link>
 
             {/* Profile Dropdown / Logout */}
             <div className="flex items-center pl-2 border-l border-slate-200 space-x-2">
               <div className="hidden md:flex flex-col text-right">
                 <span className="text-sm font-semibold text-slate-800">{user?.full_name}</span>
-                <span className="text-xs text-slate-500">{user?.email}</span>
+                <span className="text-[11px] text-slate-500 font-mono capitalize">
+                  {user?.role} • {user?.email}
+                </span>
               </div>
               <button
                 onClick={logout}

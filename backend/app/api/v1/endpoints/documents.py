@@ -4,12 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
 from app.models.user import User, UserRole
 from app.models.document import Document, DocumentStatus
 from app.schemas.document import DocumentOut, DocumentUploadResponse
 from app.api.deps import get_current_active_user
 from app.services.storage import save_upload_file, delete_file
+from app.services.pdf_analyzer import analyze_document_file
 
 router = APIRouter()
 
@@ -22,7 +24,7 @@ def upload_documents(
 ):
     """
     Upload one or more documents (PDF, DOC, DOCX, PPT, PPTX, PNG, JPG).
-    Stores them securely with UUID names and registers records for analysis.
+    Stores them securely, analyzes total pages, and detects B&W/color per page.
     """
     if not files:
         raise HTTPException(
@@ -31,10 +33,34 @@ def upload_documents(
         )
 
     saved_documents: List[Document] = []
+    previews_dir = os.path.join(settings.UPLOAD_DIR, "previews")
 
     for file in files:
         filename = file.filename or "uploaded_document"
         stored_name, file_path, file_size, mime_type = save_upload_file(file)
+
+        # Analyze pages and color if it is PDF or image
+        ext = os.path.splitext(filename)[1].lower()
+        total_pages = 1
+        bw_count = 1
+        color_count = 0
+        page_details = []
+        preview_path = None
+        doc_status = DocumentStatus.UPLOADED
+
+        if ext in [".pdf", ".png", ".jpg", ".jpeg"]:
+            try:
+                analysis = analyze_document_file(file_path, previews_dir, stored_name)
+                total_pages = analysis["total_pages"]
+                bw_count = analysis["bw_pages_count"]
+                color_count = analysis["color_pages_count"]
+                page_details = analysis["page_details"]
+                preview_path = analysis["preview_path"]
+                doc_status = DocumentStatus.ANALYZED
+            except Exception as e:
+                print(f"[!] Error analyzing document {filename}: {e}")
+                total_pages = 1
+                bw_count = 1
 
         # Create Document record
         doc = Document(
@@ -44,10 +70,12 @@ def upload_documents(
             file_path=file_path,
             file_size=file_size,
             mime_type=mime_type,
-            status=DocumentStatus.UPLOADED,
-            total_pages=0,
-            bw_pages_count=0,
-            color_pages_count=0
+            status=doc_status,
+            total_pages=total_pages,
+            bw_pages_count=bw_count,
+            color_pages_count=color_count,
+            page_details=page_details,
+            preview_path=preview_path
         )
         db.add(doc)
         saved_documents.append(doc)
@@ -57,7 +85,7 @@ def upload_documents(
         db.refresh(doc)
 
     return DocumentUploadResponse(
-        message=f"Successfully uploaded {len(saved_documents)} document(s).",
+        message=f"Successfully uploaded and analyzed {len(saved_documents)} document(s).",
         documents=[DocumentOut.model_validate(doc) for doc in saved_documents]
     )
 
@@ -85,7 +113,6 @@ def get_document(
     if not doc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found.")
 
-    # Access check: owner or operator/admin
     if doc.user_id != current_user.id and current_user.role not in [UserRole.ADMIN, UserRole.OPERATOR]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this document.")
 
@@ -130,8 +157,9 @@ def delete_document(
     if doc.user_id != current_user.id and current_user.role not in [UserRole.ADMIN]:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not authorized to delete this document.")
 
-    # Remove file on disk
     delete_file(doc.file_path)
+    if doc.preview_path:
+        delete_file(doc.preview_path)
 
     db.delete(doc)
     db.commit()

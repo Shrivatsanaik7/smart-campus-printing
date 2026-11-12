@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   FileText,
   UploadCloud,
@@ -7,37 +7,47 @@ import {
   Trash2,
   ExternalLink,
   Clock,
-  CheckCircle,
+  CheckCircle2,
   AlertCircle,
   File,
   Image as ImageIcon,
   FileSpreadsheet,
-  Plus
+  Plus,
+  KeyRound,
+  Sparkles
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { DocumentItem } from '../types';
+import { DocumentItem, Order } from '../types';
+import { PrintModal } from '../components/PrintModal';
 
 export const StudentDashboard: React.FC = () => {
   const { user } = useAuth();
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const navigate = useNavigate();
+  const [selectedDocForPrint, setSelectedDocForPrint] = useState<DocumentItem | null>(null);
+  const [successBanner, setSuccessBanner] = useState<{ otp: string; orderNumber: string } | null>(null);
 
-  const fetchDocuments = async () => {
+  const fetchData = async () => {
     try {
-      const res = await api.get<DocumentItem[]>('/documents/');
-      setDocuments(res.data);
+      const [docsRes, ordersRes] = await Promise.all([
+        api.get<DocumentItem[]>('/documents/'),
+        api.get<Order[]>('/orders/my-orders')
+      ]);
+      setDocuments(docsRes.data);
+      setOrders(ordersRes.data);
     } catch (err: any) {
-      setError('Failed to fetch uploaded documents.');
+      console.error('Failed to fetch dashboard data', err);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchDocuments();
+    fetchData();
+    const interval = setInterval(fetchData, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleDelete = async (id: string, name: string) => {
@@ -48,6 +58,17 @@ export const StudentDashboard: React.FC = () => {
     } catch (err: any) {
       alert(err.response?.data?.detail || 'Failed to delete document.');
     }
+  };
+
+  const handleOrderSuccess = (newOrder: Order) => {
+    setOrders((prev) => [newOrder, ...prev]);
+    if (newOrder.pickup_otp) {
+      setSuccessBanner({
+        otp: newOrder.pickup_otp,
+        orderNumber: newOrder.order_number,
+      });
+    }
+    fetchData();
   };
 
   const formatFileSize = (bytes: number) => {
@@ -64,14 +85,40 @@ export const StudentDashboard: React.FC = () => {
     return <File className="w-5 h-5 text-blue-500" />;
   };
 
+  const activeOrders = orders.filter((o) => !o.is_collected);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      {/* Success Banner when Order Placed */}
+      {successBanner && (
+        <div className="mb-8 p-6 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-3xl text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-in slide-in-from-top-4 duration-300">
+          <div className="flex items-center space-x-4">
+            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-bold">
+              <CheckCircle2 className="w-7 h-7 text-white" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold">Print Order Queued Successfully!</h3>
+              <p className="text-xs text-emerald-100 mt-0.5">
+                Order #{successBanner.orderNumber} is now sent to the shop operator workstation.
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white/10 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/20 text-center sm:text-right">
+            <span className="text-[11px] uppercase tracking-wider text-emerald-100 font-bold block">
+              Your Pickup OTP
+            </span>
+            <span className="text-2xl font-mono font-black tracking-widest">{successBanner.otp}</span>
+          </div>
+        </div>
+      )}
+
       {/* Welcome Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-8 border-b border-slate-200 mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Student Dashboard</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Welcome back, <span className="font-semibold text-slate-800">{user?.full_name}</span>. Manage your documents and printing jobs.
+            Welcome back, <span className="font-semibold text-slate-800">{user?.full_name}</span>. Manage your documents and print jobs.
           </p>
         </div>
         <Link
@@ -98,28 +145,87 @@ export const StudentDashboard: React.FC = () => {
 
         <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Print Queue</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Print Orders</span>
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900">0</div>
-          <span className="text-xs text-slate-400 mt-1 block">No print jobs in progress</span>
+          <div className="mt-3 text-2xl font-bold text-slate-900">{activeOrders.length}</div>
+          <span className="text-xs text-slate-400 mt-1 block">In print queue / ready</span>
         </div>
 
         <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Ready for Pickup</span>
             <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <CheckCircle className="w-4 h-4" />
+              <KeyRound className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900">0</div>
-          <span className="text-xs text-slate-400 mt-1 block">Verify with OTP at shop counter</span>
+          <div className="mt-3 text-2xl font-bold text-slate-900">
+            {orders.filter((o) => o.status === 'ready_for_pickup').length}
+          </div>
+          <span className="text-xs text-slate-400 mt-1 block">Show OTP at shop counter</span>
         </div>
       </div>
 
-      {/* Documents Section */}
+      {/* Active Print Orders Section */}
+      {activeOrders.length > 0 && (
+        <div className="mb-10 bg-white border border-brand-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="p-5 border-b border-brand-100 bg-brand-50/50 flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Printer className="w-5 h-5 text-brand-600" />
+              <h2 className="text-base font-bold text-brand-900">Active Print Queue & Pickup Tokens</h2>
+            </div>
+            <span className="text-xs font-semibold text-brand-600">Auto-updating</span>
+          </div>
+
+          <div className="divide-y divide-slate-100">
+            {activeOrders.map((order) => (
+              <div key={order.id} className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                  <div className="flex items-center space-x-2">
+                    <span className="font-bold text-slate-900 text-sm">#{order.order_number}</span>
+                    <span className="text-xs text-slate-400">•</span>
+                    <span className="text-xs text-slate-600 font-medium">{order.shop_name}</span>
+                  </div>
+                  <div className="text-xs text-slate-500 mt-1">
+                    {order.items.map((it) => (
+                      <span key={it.id}>
+                        {it.original_name} ({it.copies} copies • {it.color_mode.toUpperCase()} • ₹{order.total_amount.toFixed(2)})
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-4">
+                  {/* Status Badge */}
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                      order.status === 'ready_for_pickup'
+                        ? 'bg-emerald-100 text-emerald-800 animate-bounce'
+                        : order.status === 'printing'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-indigo-100 text-indigo-800'
+                    }`}
+                  >
+                    {order.status === 'ready_for_pickup' ? 'Ready for Pickup!' : order.status}
+                  </span>
+
+                  {/* Pickup OTP Box */}
+                  <div className="bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-center">
+                    <span className="text-[10px] uppercase text-slate-400 block font-semibold">Pickup OTP</span>
+                    <span className="text-base font-mono font-bold tracking-widest text-emerald-400">
+                      {order.pickup_otp || '----'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Uploaded Documents Section */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div className="p-6 border-b border-slate-200 flex items-center justify-between">
           <div>
@@ -127,7 +233,7 @@ export const StudentDashboard: React.FC = () => {
             <p className="text-xs text-slate-500 mt-0.5">Documents saved to your private campus storage</p>
           </div>
           <button
-            onClick={fetchDocuments}
+            onClick={fetchData}
             className="text-xs font-semibold text-brand-600 hover:text-brand-700"
           >
             Refresh
@@ -164,7 +270,7 @@ export const StudentDashboard: React.FC = () => {
                     <div className="flex items-center space-x-3 text-xs text-slate-500 mt-0.5">
                       <span>{formatFileSize(doc.file_size)}</span>
                       <span>•</span>
-                      <span>{new Date(doc.created_at).toLocaleDateString()}</span>
+                      <span>{doc.total_pages || 1} pages</span>
                       <span>•</span>
                       <span className="capitalize px-2 py-0.5 rounded-full bg-slate-100 font-medium text-slate-700 text-[11px]">
                         {doc.status}
@@ -192,9 +298,10 @@ export const StudentDashboard: React.FC = () => {
                     <Trash2 className="w-4 h-4" />
                   </button>
 
+                  {/* Print Document Button opens the Modal */}
                   <button
-                    onClick={() => alert(`Print Configuration for "${doc.original_name}" will be activated in Phase 3 & 4!`)}
-                    className="ml-2 px-4 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-semibold text-xs transition flex items-center space-x-1.5"
+                    onClick={() => setSelectedDocForPrint(doc)}
+                    className="ml-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm"
                   >
                     <Printer className="w-3.5 h-3.5" />
                     <span>Print Document</span>
@@ -205,6 +312,13 @@ export const StudentDashboard: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Print Configuration Modal */}
+      <PrintModal
+        document={selectedDocForPrint}
+        onClose={() => setSelectedDocForPrint(null)}
+        onOrderSuccess={handleOrderSuccess}
+      />
     </div>
   );
 };
