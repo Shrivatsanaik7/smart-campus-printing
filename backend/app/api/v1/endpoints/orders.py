@@ -22,9 +22,14 @@ from app.schemas.order import (
     OrderStatusUpdate,
     PaymentConfirmRequest
 )
+from pydantic import BaseModel
 from app.api.deps import get_current_active_user, require_role
 from app.services.pricing import calculate_print_price
-from app.services.spooler import spool_document_to_printer, get_default_printer_name
+from app.services.spooler import spool_document_to_printer, get_default_printer_name, get_installed_printers
+
+
+class AutoPrintRequest(BaseModel):
+    printer_name: Optional[str] = None
 
 router = APIRouter()
 
@@ -363,12 +368,13 @@ def verify_pickup_otp(
 @router.post("/{order_id}/auto-print", response_model=OrderOut)
 def trigger_auto_print(
     order_id: str,
+    print_req: Optional[AutoPrintRequest] = None,
     current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN])),
     db: Session = Depends(get_db)
 ):
     """
     Autonomous Zero-Touch Spooler:
-    Immediately spools document to the default physical/system printer and marks order ready for pickup.
+    Immediately spools document to the specified or default physical/system printer and marks order ready for pickup.
     Never requires manual confirmation after autonomous mode is enabled.
     """
     order = db.query(Order).options(
@@ -387,10 +393,14 @@ def trigger_auto_print(
     if not first_item.document:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attached document not found.")
 
-    # Execute spooling to physical printer
+    # Target specific USB/Bluetooth/Default printer
+    target_printer = print_req.printer_name if (print_req and print_req.printer_name) else None
+
+    # Execute physical spooling to printer
     doc_path = first_item.document.file_path
     spool_res = spool_document_to_printer(
         file_path=doc_path,
+        printer_name=target_printer,
         copies=first_item.copies or 1,
         duplex=first_item.duplex or "simplex"
     )
@@ -414,10 +424,12 @@ def trigger_auto_print(
 def get_system_printer_info(
     current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN]))
 ):
-    """Returns detected default printer and status."""
-    printer_name = get_default_printer_name()
+    """Returns detected default printer and list of all available physical/virtual printers."""
+    default_printer = get_default_printer_name()
+    all_printers = get_installed_printers()
     return {
-        "default_printer": printer_name,
+        "default_printer": default_printer,
+        "available_printers": all_printers,
         "is_autonomous_ready": True,
         "system_status": "Online and Listening"
     }

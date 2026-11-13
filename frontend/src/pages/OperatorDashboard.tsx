@@ -44,6 +44,10 @@ export const OperatorDashboard: React.FC = () => {
   });
   const [showPermissionModal, setShowPermissionModal] = useState<boolean>(false);
   const [detectedPrinter, setDetectedPrinter] = useState<string>('Microsoft Print to PDF');
+  const [availablePrinters, setAvailablePrinters] = useState<string[]>(['Microsoft Print to PDF']);
+  const [selectedPrinter, setSelectedPrinter] = useState<string>(() => {
+    return localStorage.getItem('campus_selected_printer') || 'Microsoft Print to PDF';
+  });
   const [lastAutoPrinted, setLastAutoPrinted] = useState<{ orderNumber: string; studentName: string; time: string } | null>(null);
   
   // Set of order IDs already auto-dispatched to avoid duplicate spooling
@@ -90,6 +94,12 @@ export const OperatorDashboard: React.FC = () => {
       .then((res) => {
         if (res.data?.default_printer) {
           setDetectedPrinter(res.data.default_printer);
+          if (!localStorage.getItem('campus_selected_printer')) {
+            setSelectedPrinter(res.data.default_printer);
+          }
+        }
+        if (res.data?.available_printers && res.data.available_printers.length > 0) {
+          setAvailablePrinters(res.data.available_printers);
         }
       })
       .catch((err) => console.debug('Printer info fetch notice:', err));
@@ -109,8 +119,8 @@ export const OperatorDashboard: React.FC = () => {
             processedOrderIds.current.add(order.id);
             playChime();
 
-            // Automatically spool to printer via backend zero-touch spooler
-            api.post<Order>(`/orders/${order.id}/auto-print`)
+            // Automatically spool to physical/USB/Bluetooth printer via backend
+            api.post<Order>(`/orders/${order.id}/auto-print`, { printer_name: selectedPrinter })
               .then((printRes) => {
                 setLastAutoPrinted({
                   orderNumber: order.order_number,
@@ -120,7 +130,7 @@ export const OperatorDashboard: React.FC = () => {
 
                 if ('Notification' in window && Notification.permission === 'granted') {
                   new Notification(`🖨️ Auto-Printed Order #${order.order_number}`, {
-                    body: `${order.student_name}'s document has been sent to ${detectedPrinter}. Ready for pickup!`,
+                    body: `${order.student_name}'s document has been sent to ${selectedPrinter}. Ready for pickup!`,
                   });
                 }
 
@@ -275,7 +285,7 @@ export const OperatorDashboard: React.FC = () => {
       </div>
 
       {/* Autonomous Auto-Print Command Bar */}
-      <div className={`p-4 sm:p-5 rounded-3xl border transition-all duration-300 shadow-sm mb-8 flex flex-col md:flex-row items-center justify-between gap-4 ${
+      <div className={`p-4 sm:p-5 rounded-3xl border transition-all duration-300 shadow-sm mb-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 ${
         autoPrintEnabled 
           ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-indigo-500/40 text-white shadow-indigo-900/10' 
           : 'bg-white border-slate-200 text-slate-800'
@@ -301,17 +311,38 @@ export const OperatorDashboard: React.FC = () => {
             </div>
             <p className={`text-xs mt-1 ${autoPrintEnabled ? 'text-indigo-200/90' : 'text-slate-500'}`}>
               {autoPrintEnabled 
-                ? `Connected to "${detectedPrinter}". Every newly paid document prints immediately without asking for permissions.` 
+                ? `Directly connected to "${selectedPrinter}". Every student document received prints physically without dialog prompts.` 
                 : 'Turn on once: all subsequent documents uploaded & paid will print automatically with zero operator clicks.'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center space-x-3 w-full md:w-auto justify-end">
+        {/* Physical Printer Selector & Toggle Button */}
+        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
+          {/* Real USB / Bluetooth Printer Dropdown */}
+          <div className="flex items-center space-x-2 bg-black/20 backdrop-blur-sm px-3 py-1.5 rounded-2xl border border-white/10">
+            <Printer className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <span className="text-[11px] font-bold text-slate-300 uppercase hidden sm:inline">Printer:</span>
+            <select
+              value={selectedPrinter}
+              onChange={(e) => {
+                setSelectedPrinter(e.target.value);
+                localStorage.setItem('campus_selected_printer', e.target.value);
+              }}
+              className="bg-slate-800 text-white text-xs font-bold rounded-xl border border-slate-700 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer max-w-[200px] truncate"
+            >
+              {availablePrinters.map((p) => (
+                <option key={p} value={p}>
+                  {p} {p === detectedPrinter ? '★' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {lastAutoPrinted && autoPrintEnabled && (
-            <div className="hidden lg:flex items-center space-x-1.5 text-xs text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3.5 py-2 rounded-xl">
+            <div className="hidden xl:flex items-center space-x-1.5 text-xs text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3.5 py-2 rounded-xl">
               <Check className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Auto-printed #{lastAutoPrinted.orderNumber} ({lastAutoPrinted.time})</span>
+              <span>Auto-printed #{lastAutoPrinted.orderNumber}</span>
             </div>
           )}
 
@@ -367,14 +398,16 @@ export const OperatorDashboard: React.FC = () => {
 
         <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
-            <span>Printer Status</span>
+            <span>Physical Printer</span>
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-              ONLINE
+              ACTIVE
             </span>
           </div>
           <div className="mt-1">
-            <span className="text-sm font-bold text-slate-800 block truncate">{detectedPrinter}</span>
-            <span className="text-xs text-slate-400">Hardware Spooler Linked</span>
+            <span className="text-sm font-bold text-slate-800 block truncate" title={selectedPrinter}>
+              {selectedPrinter}
+            </span>
+            <span className="text-xs text-slate-400">USB / Bluetooth / Spooler</span>
           </div>
         </div>
       </div>
