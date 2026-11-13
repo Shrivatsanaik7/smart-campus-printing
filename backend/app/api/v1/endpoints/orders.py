@@ -1,8 +1,11 @@
+import os
 import secrets
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session, joinedload
+
+from app.core.config import settings
 
 from app.core.database import get_db
 from app.core.security import generate_pickup_otp
@@ -243,24 +246,30 @@ def confirm_order_payment(
 @router.get("/queue", response_model=List[OrderOut])
 def get_operator_queue(
     shop_id: Optional[str] = None,
+    include_unpaid: bool = Query(default=False),
     current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN])),
     db: Session = Depends(get_db)
 ):
     """
     Operator/Admin endpoint to retrieve all active printing jobs in the shop queue.
     Only shows jobs whose payment has succeeded ('queued', 'printing', 'printed', 'ready_for_pickup').
+    If include_unpaid=True, also returns orders awaiting mobile payment.
     """
+    valid_statuses = [
+        OrderStatus.QUEUED,
+        OrderStatus.PRINTING,
+        OrderStatus.PRINTED,
+        OrderStatus.READY_FOR_PICKUP
+    ]
+    if include_unpaid:
+        valid_statuses.append(OrderStatus.AWAITING_PAYMENT)
+
     query = db.query(Order).options(
         joinedload(Order.user),
         joinedload(Order.shop),
         joinedload(Order.items).joinedload(OrderItem.document)
     ).filter(
-        Order.status.in_([
-            OrderStatus.QUEUED,
-            OrderStatus.PRINTING,
-            OrderStatus.PRINTED,
-            OrderStatus.READY_FOR_PICKUP
-        ])
+        Order.status.in_(valid_statuses)
     )
 
     target_shop_id = shop_id or current_user.shop_id
@@ -433,3 +442,87 @@ def get_system_printer_info(
         "is_autonomous_ready": True,
         "system_status": "Online and Listening"
     }
+
+
+@router.post("/test-print")
+def execute_test_print(
+    print_req: Optional[AutoPrintRequest] = None,
+    current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN]))
+):
+    """
+    Executes an instant test print page to verify physical printer and MS Word spooling communication.
+    """
+    target_printer = print_req.printer_name if (print_req and print_req.printer_name) else get_default_printer_name()
+    import fitz
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    test_pdf_path = os.path.join(settings.UPLOAD_DIR, "test_hardware_print.pdf")
+    doc = fitz.open()
+    page = doc.new_page()
+    page.insert_text((72, 100), "Smart Campus Printing - Hardware Verification", fontsize=18)
+    page.insert_text((72, 130), f"Target Printer: {target_printer}", fontsize=12)
+    page.insert_text((72, 155), f"Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", fontsize=11)
+    page.insert_text((72, 180), "Connection Status: Real physical printer spooling operational!", fontsize=11)
+    doc.save(test_pdf_path)
+    doc.close()
+
+    spool_res = spool_document_to_printer(file_path=test_pdf_path, printer_name=target_printer)
+    return {
+        "success": spool_res.get("success", False),
+        "printer": target_printer,
+        "message": f"Test print request sent to {target_printer}",
+        "details": spool_res
+    }
+
+
+@router.post("/{order_id}/cash-pay-and-print", response_model=OrderOut)
+def cash_pay_and_print(
+    order_id: str,
+    print_req: Optional[AutoPrintRequest] = None,
+    current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN])),
+    db: Session = Depends(get_db)
+):
+    """
+    Counter Cash Payment & Instant Spool:
+    Marks order as paid, generates OTP, and immediately auto-prints to target physical printer.
+    """
+    order = db.query(Order).options(
+        joinedload(Order.user),
+        joinedload(Order.shop),
+        joinedload(Order.items).joinedload(OrderItem.document)
+    ).filter(Order.id == order_id).first()
+
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found.")
+
+    payment_record = Payment(
+        order_id=order.id,
+        razorpay_order_id=f"cash_order_{secrets.token_hex(8)}",
+        razorpay_payment_id=f"cash_pay_{secrets.token_hex(8)}",
+        amount=order.total_amount,
+        currency=order.currency,
+        status=PaymentStatus.CAPTURED,
+        raw_response={
+            "method": "counter_cash",
+            "received_by": current_user.email,
+            "verified_at": datetime.now(timezone.utc).isoformat()
+        }
+    )
+    db.add(payment_record)
+
+    order.pickup_otp = generate_pickup_otp(4)
+    order.status = OrderStatus.QUEUED
+
+    target_printer = print_req.printer_name if (print_req and print_req.printer_name) else None
+    if order.items and order.items[0].document:
+        doc_path = order.items[0].document.file_path
+        spool_document_to_printer(
+            file_path=doc_path,
+            printer_name=target_printer,
+            copies=order.items[0].copies or 1,
+            duplex=order.items[0].duplex or "simplex"
+        )
+        order.status = OrderStatus.READY_FOR_PICKUP
+
+    db.commit()
+    db.refresh(order)
+    return format_order_response(order)

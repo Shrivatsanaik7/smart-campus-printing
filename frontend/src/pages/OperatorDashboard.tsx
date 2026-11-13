@@ -20,7 +20,9 @@ import {
   Volume2,
   Bell,
   Shield,
-  ArrowRight
+  ArrowRight,
+  CreditCard,
+  CheckCheck
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -33,7 +35,7 @@ export const OperatorDashboard: React.FC = () => {
   const [otpInput, setOtpInput] = useState('');
   const [otpMessage, setOtpMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'queued' | 'printing' | 'ready'>('all');
+  const [filter, setFilter] = useState<'all' | 'queued' | 'printing' | 'ready' | 'pending_payment'>('all');
   
   // Document Viewer Modal State
   const [viewingDoc, setViewingDoc] = useState<{ id: string; name: string } | null>(null);
@@ -49,6 +51,7 @@ export const OperatorDashboard: React.FC = () => {
     return localStorage.getItem('campus_selected_printer') || 'Microsoft Print to PDF';
   });
   const [lastAutoPrinted, setLastAutoPrinted] = useState<{ orderNumber: string; studentName: string; time: string } | null>(null);
+  const [testingPrinter, setTestingPrinter] = useState<boolean>(false);
   
   // Set of order IDs already auto-dispatched to avoid duplicate spooling
   const processedOrderIds = useRef<Set<string>>(new Set<string>());
@@ -88,7 +91,38 @@ export const OperatorDashboard: React.FC = () => {
     }
   };
 
-  // Fetch Printer Info
+  // Direct Browser Native Print Function
+  const printDocumentInBrowser = (documentId: string) => {
+    const printToken = token || localStorage.getItem('token');
+    const printUrl = `/api/v1/documents/${documentId}/view?token=${printToken}`;
+    
+    let printFrame = document.getElementById('hidden-print-frame') as HTMLIFrameElement;
+    if (!printFrame) {
+      printFrame = document.createElement('iframe');
+      printFrame.id = 'hidden-print-frame';
+      printFrame.style.position = 'fixed';
+      printFrame.style.right = '0';
+      printFrame.style.bottom = '0';
+      printFrame.style.width = '0';
+      printFrame.style.height = '0';
+      printFrame.style.border = '0';
+      document.body.appendChild(printFrame);
+    }
+    
+    printFrame.src = printUrl;
+    printFrame.onload = () => {
+      setTimeout(() => {
+        try {
+          printFrame.contentWindow?.focus();
+          printFrame.contentWindow?.print();
+        } catch (e) {
+          console.debug('Browser iframe print notice:', e);
+        }
+      }, 400);
+    };
+  };
+
+  // Fetch Printer Info and Proactively Check Permission
   useEffect(() => {
     api.get('/orders/system-printer-info')
       .then((res) => {
@@ -103,11 +137,17 @@ export const OperatorDashboard: React.FC = () => {
         }
       })
       .catch((err) => console.debug('Printer info fetch notice:', err));
+
+    // Proactively show permission modal if not yet granted
+    const hasGranted = localStorage.getItem('campus_print_permission_granted') === 'true';
+    if (!hasGranted) {
+      setShowPermissionModal(true);
+    }
   }, []);
 
   const fetchQueue = async () => {
     try {
-      const res = await api.get<Order[]>('/orders/queue');
+      const res = await api.get<Order[]>('/orders/queue?include_unpaid=true');
       const orders = res.data;
       setQueue(orders);
 
@@ -119,7 +159,7 @@ export const OperatorDashboard: React.FC = () => {
             processedOrderIds.current.add(order.id);
             playChime();
 
-            // Automatically spool to physical/USB/Bluetooth printer via backend
+            // 1. Spool to physical/USB/Bluetooth printer via backend & MS Word
             api.post<Order>(`/orders/${order.id}/auto-print`, { printer_name: selectedPrinter })
               .then((printRes) => {
                 setLastAutoPrinted({
@@ -127,6 +167,12 @@ export const OperatorDashboard: React.FC = () => {
                   studentName: order.student_name || 'Student',
                   time: new Date().toLocaleTimeString(),
                 });
+
+                // 2. Also trigger direct browser print prompt
+                const docId = order.items?.[0]?.document_id;
+                if (docId) {
+                  printDocumentInBrowser(docId);
+                }
 
                 if ('Notification' in window && Notification.permission === 'granted') {
                   new Notification(`🖨️ Auto-Printed Order #${order.order_number}`, {
@@ -160,7 +206,7 @@ export const OperatorDashboard: React.FC = () => {
       }
     }, 3000);
     return () => clearInterval(interval);
-  }, [autoRefresh, autoPrintEnabled, detectedPrinter]);
+  }, [autoRefresh, autoPrintEnabled, selectedPrinter]);
 
   const handleToggleAutoPrint = () => {
     const hasGranted = localStorage.getItem('campus_print_permission_granted') === 'true';
@@ -186,6 +232,37 @@ export const OperatorDashboard: React.FC = () => {
     localStorage.setItem('campus_auto_print', 'true');
     setAutoPrintEnabled(true);
     setShowPermissionModal(false);
+  };
+
+  const handleTestPrint = async () => {
+    setTestingPrinter(true);
+    try {
+      playChime();
+      const res = await api.post('/orders/test-print', { printer_name: selectedPrinter });
+      alert(`✓ Print command sent to "${selectedPrinter}"!\nEngine: ${res.data.details?.engine || 'Hardware Spooler'}\nStatus: ${res.data.message}`);
+    } catch (err: any) {
+      alert(`Test print error: ${err.response?.data?.detail || err.message}`);
+    } finally {
+      setTestingPrinter(false);
+    }
+  };
+
+  const handleCashPayAndPrint = async (orderId: string, docId?: string) => {
+    try {
+      playChime();
+      const res = await api.post<Order>(`/orders/${orderId}/cash-pay-and-print`, { printer_name: selectedPrinter });
+      if (docId) {
+        printDocumentInBrowser(docId);
+      }
+      setLastAutoPrinted({
+        orderNumber: res.data.order_number,
+        studentName: res.data.student_name || 'Student',
+        time: new Date().toLocaleTimeString(),
+      });
+      fetchQueue();
+    } catch (err: any) {
+      alert(err.response?.data?.detail || 'Failed to process cash payment.');
+    }
   };
 
   const updateStatus = async (orderId: string, newStatus: string) => {
@@ -222,12 +299,14 @@ export const OperatorDashboard: React.FC = () => {
     if (filter === 'queued') return order.status === 'queued';
     if (filter === 'printing') return order.status === 'printing';
     if (filter === 'ready') return order.status === 'ready_for_pickup';
+    if (filter === 'pending_payment') return order.status === 'awaiting_payment';
     return true;
   });
 
   const queuedCount = queue.filter((o) => o.status === 'queued').length;
   const printingCount = queue.filter((o) => o.status === 'printing').length;
   const readyCount = queue.filter((o) => o.status === 'ready_for_pickup').length;
+  const awaitingPaymentCount = queue.filter((o) => o.status === 'awaiting_payment').length;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -317,7 +396,7 @@ export const OperatorDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Physical Printer Selector & Toggle Button */}
+        {/* Physical Printer Selector & Actions */}
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
           {/* Real USB / Bluetooth Printer Dropdown */}
           <div className="flex items-center space-x-2 bg-black/20 backdrop-blur-sm px-3 py-1.5 rounded-2xl border border-white/10">
@@ -339,8 +418,20 @@ export const OperatorDashboard: React.FC = () => {
             </select>
           </div>
 
+          {/* Test Real Printer Button */}
+          <button
+            type="button"
+            onClick={handleTestPrint}
+            disabled={testingPrinter}
+            className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-xl border border-white/20 transition flex items-center space-x-1.5"
+            title="Send test page through MS Word and hardware spooler"
+          >
+            <Printer className="w-3.5 h-3.5 text-emerald-400" />
+            <span>{testingPrinter ? 'Sending Test...' : 'Test Printer'}</span>
+          </button>
+
           {lastAutoPrinted && autoPrintEnabled && (
-            <div className="hidden xl:flex items-center space-x-1.5 text-xs text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3.5 py-2 rounded-xl">
+            <div className="hidden xl:flex items-center space-x-1.5 text-xs text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-3 py-1.5 rounded-xl">
               <Check className="w-3.5 h-3.5 text-emerald-400" />
               <span>Auto-printed #{lastAutoPrinted.orderNumber}</span>
             </div>
@@ -415,10 +506,10 @@ export const OperatorDashboard: React.FC = () => {
       {/* Queue Filter Bar */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6">
         <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-2 overflow-x-auto pb-1 sm:pb-0">
             <button
               onClick={() => setFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
                 filter === 'all' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -426,7 +517,7 @@ export const OperatorDashboard: React.FC = () => {
             </button>
             <button
               onClick={() => setFilter('queued')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
                 filter === 'queued' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -434,7 +525,7 @@ export const OperatorDashboard: React.FC = () => {
             </button>
             <button
               onClick={() => setFilter('printing')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
                 filter === 'printing' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -442,12 +533,22 @@ export const OperatorDashboard: React.FC = () => {
             </button>
             <button
               onClick={() => setFilter('ready')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
                 filter === 'ready' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
               Ready for Pickup ({readyCount})
             </button>
+            {awaitingPaymentCount > 0 && (
+              <button
+                onClick={() => setFilter('pending_payment')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
+                  filter === 'pending_payment' ? 'bg-amber-600 text-white' : 'text-amber-700 bg-amber-50 hover:bg-amber-100'
+                }`}
+              >
+                Awaiting Mobile Payment ({awaitingPaymentCount})
+              </button>
+            )}
           </div>
 
           <div className="flex items-center space-x-3 text-xs">
@@ -487,6 +588,7 @@ export const OperatorDashboard: React.FC = () => {
           <div className="divide-y divide-slate-100">
             {filteredQueue.map((order) => {
               const item = order.items[0];
+              const isAwaitingPayment = order.status === 'awaiting_payment';
               const isQueued = order.status === 'queued';
               const isPrinting = order.status === 'printing';
               const isReady = order.status === 'ready_for_pickup';
@@ -496,7 +598,9 @@ export const OperatorDashboard: React.FC = () => {
                 <div key={order.id} className="p-5 hover:bg-slate-50/60 transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   {/* Left: Order Info & Student Details */}
                   <div className="flex items-start space-x-4">
-                    <div className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center flex-shrink-0 font-bold text-xs">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-xs ${
+                      isAwaitingPayment ? 'bg-amber-100 text-amber-800' : 'bg-brand-50 text-brand-600'
+                    }`}>
                       #{order.order_number.split('-').pop()}
                     </div>
                     <div>
@@ -559,7 +663,7 @@ export const OperatorDashboard: React.FC = () => {
                           {item?.paper_size}
                         </span>
                         <span className="text-[11px] text-slate-400">
-                          ({item?.selected_pages_count} pages total)
+                          ({item?.selected_pages_count} pages • ₹{order.total_amount.toFixed(2)})
                         </span>
                       </div>
                     </div>
@@ -571,10 +675,12 @@ export const OperatorDashboard: React.FC = () => {
                     <div>
                       <span
                         className={`inline-flex items-center space-x-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                          isQueued
+                          isAwaitingPayment
                             ? 'bg-amber-100 text-amber-800'
+                            : isQueued
+                            ? 'bg-blue-100 text-blue-800'
                             : isPrinting
-                            ? 'bg-blue-100 text-blue-800 animate-pulse'
+                            ? 'bg-indigo-100 text-indigo-800 animate-pulse'
                             : isReady
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-slate-100 text-slate-600'
@@ -593,14 +699,33 @@ export const OperatorDashboard: React.FC = () => {
 
                     {/* Operator Workflow Action Buttons */}
                     <div className="flex items-center space-x-2">
-                      {isQueued && (
+                      {isAwaitingPayment && (
                         <button
-                          onClick={() => updateStatus(order.id, 'printing')}
-                          className="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center space-x-1.5"
+                          type="button"
+                          onClick={() => handleCashPayAndPrint(order.id, item?.document_id)}
+                          className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center space-x-1.5"
+                          title="Student pays cash at shop counter"
                         >
-                          <Printer className="w-3.5 h-3.5" />
-                          <span>Start Printing</span>
+                          <CreditCard className="w-3.5 h-3.5" />
+                          <span>Accept Cash & Print</span>
                         </button>
+                      )}
+
+                      {isQueued && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playChime();
+                              api.post(`/orders/${order.id}/auto-print`, { printer_name: selectedPrinter }).then(() => fetchQueue());
+                              if (item?.document_id) printDocumentInBrowser(item.document_id);
+                            }}
+                            className="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center space-x-1.5"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Print Now</span>
+                          </button>
+                        </>
                       )}
 
                       {isPrinting && (
@@ -628,7 +753,7 @@ export const OperatorDashboard: React.FC = () => {
         )}
       </div>
 
-      {/* Autonomous Auto-Print Permission Modal */}
+      {/* Autonomous Auto-Print Setup & Permission Modal */}
       {showPermissionModal && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
@@ -636,22 +761,53 @@ export const OperatorDashboard: React.FC = () => {
               <Zap className="w-6 h-6 text-brand-600" />
             </div>
             <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">
-              Enable Autonomous Zero-Touch Printing?
+              Printer Connection & Auto-Print Setup
             </h3>
             <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
-              Once allowed, every document uploaded by students and paid online will automatically reach this laptop and print immediately through your connected physical printer.
+              Allow this workstation to link to your physical printer (USB / Bluetooth) and MS Word. Once permission is allowed, all incoming student print jobs will be printed automatically without prompt dialogs.
             </p>
 
-            <div className="my-5 p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-2.5 text-xs text-slate-700">
-              <div className="flex items-center space-x-2 font-semibold text-slate-900">
+            {/* Select Printer inside Modal */}
+            <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                Select Connected Physical Printer (USB / Bluetooth):
+              </label>
+              <select
+                value={selectedPrinter}
+                onChange={(e) => {
+                  setSelectedPrinter(e.target.value);
+                  localStorage.setItem('campus_selected_printer', e.target.value);
+                }}
+                className="w-full bg-white text-slate-900 text-xs font-bold rounded-xl border border-slate-300 p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              >
+                {availablePrinters.map((p) => (
+                  <option key={p} value={p}>
+                    {p} {p === detectedPrinter ? '(Default)' : ''}
+                  </option>
+                ))}
+              </select>
+
+              <button
+                type="button"
+                onClick={handleTestPrint}
+                disabled={testingPrinter}
+                className="mt-3 text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center space-x-1"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>{testingPrinter ? 'Sending Test...' : 'Click to send a test print page now'}</span>
+              </button>
+            </div>
+
+            <div className="my-5 p-4 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl space-y-2.5 text-xs text-slate-700">
+              <div className="flex items-center space-x-2 font-semibold text-emerald-900">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span>Zero manual clicks or confirmations after payment</span>
               </div>
-              <div className="flex items-center space-x-2 font-semibold text-slate-900">
+              <div className="flex items-center space-x-2 font-semibold text-emerald-900">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                <span>Pleasant audio chime alerts you when a document arrives</span>
+                <span>Supports MS Word documents, PDFs, and photo grid sheets</span>
               </div>
-              <div className="flex items-center space-x-2 font-semibold text-slate-900">
+              <div className="flex items-center space-x-2 font-semibold text-emerald-900">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                 <span>Permanent permission stored — you will never be asked again</span>
               </div>
