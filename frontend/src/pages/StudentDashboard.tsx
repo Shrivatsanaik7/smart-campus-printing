@@ -16,7 +16,11 @@ import {
   KeyRound,
   CreditCard,
   ArrowRight,
-  LayoutGrid
+  ArrowUpRight,
+  LayoutGrid,
+  Sparkles,
+  ShieldCheck,
+  Check
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -84,7 +88,6 @@ export const StudentDashboard: React.FC = () => {
 
   const handlePhotoLayoutCreated = (newDoc: DocumentItem) => {
     setDocuments((prev) => [newDoc, ...prev]);
-    // Immediately open print modal for this newly created sheet
     setSelectedDocForPrint(newDoc);
   };
 
@@ -96,151 +99,229 @@ export const StudentDashboard: React.FC = () => {
 
   const getFileIcon = (filename: string) => {
     const ext = filename.split('.').pop()?.toLowerCase();
-    if (ext === 'pdf') return <FileText className="w-5 h-5 text-rose-500" />;
-    if (['png', 'jpg', 'jpeg'].includes(ext || '')) return <ImageIcon className="w-5 h-5 text-emerald-500" />;
-    if (['ppt', 'pptx'].includes(ext || '')) return <FileSpreadsheet className="w-5 h-5 text-amber-500" />;
-    return <File className="w-5 h-5 text-blue-500" />;
+    if (ext === 'pdf') return <FileText className="w-5 h-5 text-rose-600" />;
+    if (['png', 'jpg', 'jpeg'].includes(ext || '')) return <ImageIcon className="w-5 h-5 text-emerald-600" />;
+    if (['ppt', 'pptx'].includes(ext || '')) return <FileSpreadsheet className="w-5 h-5 text-amber-600" />;
+    return <File className="w-5 h-5 text-[#2A593E]" />;
   };
 
   const activeOrders = orders.filter((o) => !o.is_collected);
+  const totalPagesPrinted = orders
+    .filter((o) => o.is_collected || o.status === 'ready_for_pickup' || o.status === 'printed')
+    .reduce((acc, curr) => acc + (curr.items?.[0]?.selected_pages_count || 1) * (curr.items?.[0]?.copies || 1), 0);
+
+  const firstName = user?.full_name?.split(' ')[0] || 'there';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
       {/* Success Banner when Order Paid & Queued */}
       {successBanner && (
-        <div className="mb-8 p-6 bg-gradient-to-r from-emerald-500 to-teal-600 rounded-3xl text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-in slide-in-from-top-4 duration-300">
+        <div className="mb-8 p-6 bg-gradient-to-r from-[#1B3B2B] to-[#244A36] rounded-3xl text-white shadow-md border border-[#2F5A42] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 animate-in slide-in-from-top-4 duration-300">
           <div className="flex items-center space-x-4">
-            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-bold">
-              <CheckCircle2 className="w-7 h-7 text-white" />
+            <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center font-bold">
+              <CheckCircle2 className="w-7 h-7 text-emerald-400" />
             </div>
             <div>
-              <h3 className="text-lg font-bold">Payment Verified & Print Job Dispatched!</h3>
-              <p className="text-xs text-emerald-100 mt-0.5">
-                Order #{successBanner.orderNumber} is now live on the shop operator queue.
+              <h3 className="text-base font-bold">Payment Verified & Print Job Dispatched!</h3>
+              <p className="text-xs text-emerald-100/90 mt-0.5">
+                Order #{successBanner.orderNumber} is live on the shop operator queue.
               </p>
             </div>
           </div>
 
-          <div className="bg-white/10 backdrop-blur-md px-5 py-3 rounded-2xl border border-white/20 text-center sm:text-right">
-            <span className="text-[11px] uppercase tracking-wider text-emerald-100 font-bold block">
-              Your Pickup OTP
+          <div className="bg-white/10 backdrop-blur-md px-5 py-2.5 rounded-2xl text-center border border-white/20">
+            <span className="text-[10px] uppercase tracking-wider text-emerald-200 block font-semibold">Pickup OTP</span>
+            <span className="text-2xl font-mono font-bold tracking-widest text-white">
+              {successBanner.otp}
             </span>
-            <span className="text-2xl font-mono font-black tracking-widest">{successBanner.otp}</span>
           </div>
         </div>
       )}
 
-      {/* Welcome Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-8 border-b border-slate-200 mb-8 gap-4">
+      {/* Top Greeting & Action Header matching Screenshot 2 */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between pb-6 gap-4">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Student Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Welcome back, <span className="font-semibold text-slate-800">{user?.full_name}</span>. Manage your documents, payments, and print jobs.
+          <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#386B4D] block mb-1">
+            Your Campus Print Desk
+          </span>
+          <h1 className="text-3xl sm:text-4xl font-serif text-[#163326] tracking-tight">
+            Hey {firstName}, let's make it happen.
+          </h1>
+          <p className="text-xs sm:text-sm text-[#52665B] mt-1">
+            A fresh page. A little less waiting. All your printing, right here.
           </p>
         </div>
+
         <div className="flex items-center space-x-3">
           {/* Canva Photo Grid Button */}
           <button
             onClick={() => setIsPhotoLayoutOpen(true)}
-            className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 font-bold text-sm hover:bg-indigo-100 transition shadow-sm"
+            className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-white border border-[#D5E3D8] text-[#1B3B2B] font-bold text-xs sm:text-sm hover:bg-[#F3EFE7] transition shadow-xs"
           >
-            <LayoutGrid className="w-4 h-4 text-indigo-600" />
+            <LayoutGrid className="w-4 h-4 text-[#386B4D]" />
             <span>Multi-Photo A4 Grid</span>
           </button>
 
+          {/* New Print Button */}
           <Link
             to="/upload"
-            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-semibold shadow-sm hover:bg-brand-700 transition"
+            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#1B3B2B] hover:bg-[#142F22] text-white font-bold text-xs sm:text-sm shadow-sm transition"
           >
             <Plus className="w-4 h-4" />
-            <span>Upload Document</span>
+            <span>New print</span>
           </Link>
         </div>
       </div>
 
-      {/* Summary Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-10">
-        <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Uploaded Documents</span>
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <FileText className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900">{documents.length}</div>
-          <span className="text-xs text-slate-400 mt-1 block">Ready for print configuration</span>
-        </div>
+      {/* Big Forest Green Hero Banner matching Screenshot 2 */}
+      <div className="relative overflow-hidden bg-[#1B3B2B] rounded-3xl p-8 sm:p-10 text-white shadow-md mb-10 border border-[#234A36]">
+        {/* Subtle background ornament */}
+        <span className="absolute top-6 right-12 text-2xl text-[#3A6B4E]">✦</span>
+        <span className="absolute bottom-6 right-64 text-base text-[#3A6B4E]">✦</span>
 
-        <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Active Print Queue</span>
-            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-              <Clock className="w-4 h-4" />
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="md:col-span-8 space-y-4">
+            <div className="inline-flex items-center space-x-2 text-[10px] font-bold tracking-widest text-emerald-300 uppercase">
+              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Print smart. Get going.</span>
             </div>
-          </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900">
-            {orders.filter((o) => o.status === 'queued' || o.status === 'printing').length}
-          </div>
-          <span className="text-xs text-slate-400 mt-1 block">Sent to printer</span>
-        </div>
 
-        <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Ready for Pickup</span>
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <KeyRound className="w-4 h-4" />
+            <h2 className="text-3xl sm:text-5xl font-serif leading-tight">
+              You've got better<br />
+              <span className="italic text-emerald-200 font-normal">things to wait for.</span>
+            </h2>
+
+            <p className="text-sm text-emerald-100/80 max-w-lg leading-relaxed">
+              Upload your files, pick your settings, and leave the printing to us. We'll let you know when it's ready.
+            </p>
+
+            <div className="pt-2">
+              <Link
+                to="/upload"
+                className="inline-flex items-center space-x-2 px-6 py-3 rounded-xl bg-[#F4EFE7] hover:bg-white text-[#1B3B2B] font-extrabold text-xs sm:text-sm shadow-sm transition transform hover:-translate-y-0.5"
+              >
+                <span>Start a new print</span>
+                <ArrowUpRight className="w-4 h-4 text-[#1B3B2B]" />
+              </Link>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5 pt-3 text-[11px] font-semibold text-emerald-200/90">
+              <span>✓ Private uploads</span>
+              <span>✓ Secure payments</span>
+              <span>✓ Easy pickup</span>
             </div>
           </div>
-          <div className="mt-3 text-2xl font-bold text-slate-900">
-            {orders.filter((o) => o.status === 'ready_for_pickup').length}
+
+          {/* Right Printer Graphics */}
+          <div className="md:col-span-4 hidden md:flex justify-end">
+            <div className="w-56 h-44 bg-white/95 rounded-2xl p-4 shadow-xl border border-white/20 flex flex-col justify-between items-center text-slate-800">
+              <div className="w-32 h-8 bg-[#F4EFE7] rounded-t border border-[#D5E3D8] -mt-6 shadow-xs flex items-center justify-center">
+                <div className="w-20 h-1.5 bg-[#D5E3D8] rounded-full"></div>
+              </div>
+              <div className="w-full flex items-center justify-between text-[9px] font-mono text-[#7B9585]">
+                <span>● READY</span>
+                <span>campusprint.</span>
+              </div>
+              <div className="w-full bg-[#FAF8F5] rounded-xl p-2.5 border border-[#E1ECE3] flex items-center justify-between">
+                <div className="w-16 h-1.5 bg-[#386B4D] rounded-full"></div>
+                <span className="text-[10px] font-bold text-[#1B3B2B]">✓ Done</span>
+              </div>
+            </div>
           </div>
-          <span className="text-xs text-slate-400 mt-1 block">Show OTP at shop counter</span>
         </div>
       </div>
 
-      {/* Active Orders Section */}
-      {activeOrders.length > 0 && (
-        <div className="mb-10 bg-white border border-brand-200 rounded-2xl shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-brand-100 bg-brand-50/50 flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <Printer className="w-5 h-5 text-brand-600" />
-              <h2 className="text-base font-bold text-brand-900">My Orders & Pickup Tokens</h2>
-            </div>
-            <span className="text-xs font-semibold text-brand-600">Auto-sync active</span>
+      {/* Summary Stat Cards matching Screenshot 2 */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-10">
+        <div className="p-6 bg-white border border-[#EAE4D9] rounded-3xl shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold text-[#5A6E63] uppercase tracking-wider block">Total orders</span>
+            <div className="text-3xl font-extrabold text-[#163326] mt-1 font-serif">{orders.length}</div>
+            <span className="text-[11px] text-[#7A8E83] mt-0.5 block">prints, made simple</span>
           </div>
+          <div className="w-12 h-12 rounded-2xl bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center">
+            <Printer className="w-6 h-6" />
+          </div>
+        </div>
 
-          <div className="divide-y divide-slate-100">
-            {activeOrders.map((order) => {
+        <div className="p-6 bg-white border border-[#EAE4D9] rounded-3xl shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold text-[#5A6E63] uppercase tracking-wider block">Active orders</span>
+            <div className="text-3xl font-extrabold text-[#8C6929] mt-1 font-serif">{activeOrders.length}</div>
+            <span className="text-[11px] text-[#7A8E83] mt-0.5 block">we're on it</span>
+          </div>
+          <div className="w-12 h-12 rounded-2xl bg-[#FAF3E4] text-[#8C6929] flex items-center justify-center">
+            <Clock className="w-6 h-6" />
+          </div>
+        </div>
+
+        <div className="p-6 bg-white border border-[#EAE4D9] rounded-3xl shadow-xs flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold text-[#5A6E63] uppercase tracking-wider block">Pages printed</span>
+            <div className="text-3xl font-extrabold text-[#1B3B2B] mt-1 font-serif">{totalPagesPrinted}</div>
+            <span className="text-[11px] text-[#7A8E83] mt-0.5 block">ideas on paper</span>
+          </div>
+          <div className="w-12 h-12 rounded-2xl bg-[#F0F5F1] text-[#2A593E] flex items-center justify-center">
+            <FileText className="w-6 h-6" />
+          </div>
+        </div>
+      </div>
+
+      {/* Orders Section with Pickup OTP */}
+      <div className="mb-12">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h3 className="text-xl font-bold text-[#163326] font-serif">Recent Print Orders</h3>
+            <p className="text-xs text-[#5A6E63]">Track real-time status and find your pickup OTP codes</p>
+          </div>
+        </div>
+
+        {orders.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-[#EAE4D9]">
+            <Printer className="w-10 h-10 text-[#A1C6AD] mx-auto mb-2" />
+            <h4 className="text-sm font-bold text-[#163326]">No orders placed yet</h4>
+            <p className="text-xs text-[#5A6E63] mt-1">Upload a document below and send it to the campus printer.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {orders.slice(0, 5).map((order) => {
               const isAwaitingPayment = order.status === 'awaiting_payment';
               const isReady = order.status === 'ready_for_pickup';
+              const isCollected = order.is_collected;
 
               return (
-                <div key={order.id} className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div>
-                    <div className="flex items-center space-x-2">
-                      <span className="font-bold text-slate-900 text-sm">#{order.order_number}</span>
-                      <span className="text-xs text-slate-400">•</span>
-                      <span className="text-xs text-slate-600 font-medium">{order.shop_name}</span>
+                <div
+                  key={order.id}
+                  className="p-5 bg-white rounded-2xl border border-[#EAE4D9] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 hover:border-[#CFDDD2] transition"
+                >
+                  <div className="flex items-start space-x-3.5">
+                    <div className="w-10 h-10 rounded-xl bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center font-bold text-xs">
+                      #{order.order_number.split('-').pop()}
                     </div>
-                    <div className="text-xs text-slate-500 mt-1">
-                      {order.items.map((it) => (
-                        <span key={it.id}>
-                          {it.original_name} ({it.copies} copies • {it.color_mode.toUpperCase()} • ₹{order.total_amount.toFixed(2)})
-                        </span>
-                      ))}
+                    <div>
+                      <h4 className="font-bold text-sm text-[#163326]">
+                        {order.items?.[0]?.original_name || 'Document Print'}
+                      </h4>
+                      <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-[#5A6E63]">
+                        <span>{order.items?.[0]?.copies} copy</span>
+                        <span>•</span>
+                        <span className="uppercase">{order.items?.[0]?.color_mode}</span>
+                        <span>•</span>
+                        <span>{new Date(order.created_at).toLocaleDateString()}</span>
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex items-center space-x-3">
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                      className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
                         isAwaitingPayment
-                          ? 'bg-rose-100 text-rose-800'
+                          ? 'bg-[#FAF3E4] text-[#8C6929]'
                           : isReady
-                          ? 'bg-emerald-100 text-emerald-800 animate-bounce'
-                          : order.status === 'printing'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-indigo-100 text-indigo-800'
+                          ? 'bg-[#EAF5ED] text-[#1B3B2B] ring-1 ring-[#1B3B2B]/20'
+                          : isCollected
+                          ? 'bg-[#F3EFE7] text-[#5A6E63]'
+                          : 'bg-[#E8EFEA] text-[#1B3B2B]'
                       }`}
                     >
                       {isAwaitingPayment ? 'Awaiting Payment' : isReady ? 'Ready for Pickup!' : order.status}
@@ -249,15 +330,14 @@ export const StudentDashboard: React.FC = () => {
                     {isAwaitingPayment ? (
                       <button
                         onClick={() => setOrderForPayment(order)}
-                        className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center space-x-1 shadow-sm"
+                        className="px-4 py-2 bg-[#1B3B2B] hover:bg-[#153123] text-white font-bold text-xs rounded-xl transition shadow-xs"
                       >
-                        <CreditCard className="w-3.5 h-3.5" />
                         <span>Pay ₹{order.total_amount.toFixed(2)}</span>
                       </button>
                     ) : (
-                      <div className="bg-slate-900 text-white px-3.5 py-1.5 rounded-xl text-center">
-                        <span className="text-[10px] uppercase text-slate-400 block font-semibold">Pickup OTP</span>
-                        <span className="text-base font-mono font-bold tracking-widest text-emerald-400">
+                      <div className="bg-[#1B3B2B] text-white px-3.5 py-1.5 rounded-xl text-center">
+                        <span className="text-[9px] uppercase text-emerald-300 block font-bold">Pickup OTP</span>
+                        <span className="text-base font-mono font-bold tracking-widest text-emerald-200">
                           {order.pickup_otp || '----'}
                         </span>
                       </div>
@@ -267,88 +347,78 @@ export const StudentDashboard: React.FC = () => {
               );
             })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Uploaded Documents Section */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+      {/* Uploaded Documents Shelf */}
+      <div>
+        <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">My Uploaded Documents</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Documents saved to your private campus storage</p>
+            <h3 className="text-xl font-bold text-[#163326] font-serif">Your Uploaded Files</h3>
+            <p className="text-xs text-[#5A6E63]">Ready for immediate layout or physical print</p>
           </div>
-          <button
-            onClick={fetchData}
-            className="text-xs font-semibold text-brand-600 hover:text-brand-700"
+          <Link
+            to="/upload"
+            className="text-xs font-bold text-[#1B3B2B] hover:underline flex items-center space-x-1"
           >
-            Refresh
-          </button>
+            <span>+ Upload More</span>
+          </Link>
         </div>
 
-        {loading ? (
-          <div className="p-12 text-center text-slate-400 text-sm">Loading documents...</div>
-        ) : documents.length === 0 ? (
-          <div className="p-12 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
-              <UploadCloud className="w-8 h-8" />
-            </div>
-            <h3 className="font-semibold text-slate-800 text-base">No documents uploaded yet</h3>
-            <p className="text-slate-500 text-sm mt-1 max-w-sm mx-auto">
-              Upload your assignments, notes, or slides to configure print settings and pay online.
-            </p>
-            <Link
-              to="/upload"
-              className="mt-5 inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-medium text-sm hover:bg-brand-700 transition"
-            >
-              <UploadCloud className="w-4 h-4" />
-              <span>Upload Your First Document</span>
-            </Link>
+        {documents.length === 0 ? (
+          <div className="p-12 text-center bg-white rounded-3xl border border-[#EAE4D9]">
+            <UploadCloud className="w-10 h-10 text-[#A1C6AD] mx-auto mb-2" />
+            <h4 className="text-sm font-bold text-[#163326]">No documents uploaded yet</h4>
+            <p className="text-xs text-[#5A6E63] mt-1">Upload a PDF, Word doc, or photos to get started.</p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {documents.map((doc) => (
-              <div key={doc.id} className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 hover:bg-slate-50/50 transition">
-                <div className="flex items-center space-x-3.5 truncate">
-                  {getFileIcon(doc.original_name)}
-                  <div className="truncate">
-                    <h4 className="font-semibold text-slate-900 text-sm truncate">{doc.original_name}</h4>
-                    <div className="flex items-center space-x-3 text-xs text-slate-500 mt-0.5">
-                      <span>{formatFileSize(doc.file_size)}</span>
-                      <span>•</span>
-                      <span>{doc.total_pages || 1} pages</span>
-                      <span>•</span>
-                      <span className="capitalize px-2 py-0.5 rounded-full bg-slate-100 font-medium text-slate-700 text-[11px]">
-                        {doc.status}
-                      </span>
+              <div
+                key={doc.id}
+                className="p-5 bg-white rounded-2xl border border-[#EAE4D9] shadow-xs flex flex-col justify-between hover:border-[#CFDDD2] transition group"
+              >
+                <div>
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#FAF8F5] border border-[#EAE4D9] flex items-center justify-center">
+                      {getFileIcon(doc.original_name)}
                     </div>
+                    <button
+                      onClick={() => handleDelete(doc.id, doc.original_name)}
+                      className="p-1 text-[#8C9B92] hover:text-rose-700 transition"
+                      title="Delete document"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <h4 className="font-bold text-sm text-[#163326] truncate" title={doc.original_name}>
+                    {doc.original_name}
+                  </h4>
+                  <div className="flex items-center space-x-2 text-xs text-[#5A6E63] mt-1">
+                    <span>{doc.total_pages} {doc.total_pages === 1 ? 'page' : 'pages'}</span>
+                    <span>•</span>
+                    <span>{formatFileSize(doc.file_size)}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="pt-4 mt-4 border-t border-[#F3EFE7] flex items-center justify-between">
                   <a
                     href={`/api/v1/documents/${doc.id}/view?token=${token}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition"
-                    title="Preview / Download"
+                    className="text-xs font-semibold text-[#5A6E63] hover:text-[#163326] transition flex items-center space-x-1"
                   >
-                    <ExternalLink className="w-4 h-4" />
+                    <span>View</span>
+                    <ExternalLink className="w-3 h-3" />
                   </a>
 
                   <button
-                    onClick={() => handleDelete(doc.id, doc.original_name)}
-                    className="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition"
-                    title="Delete document"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-
-                  <button
                     onClick={() => setSelectedDocForPrint(doc)}
-                    className="ml-2 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition flex items-center space-x-1.5 shadow-sm"
+                    className="px-4 py-2 bg-[#1B3B2B] hover:bg-[#153123] text-white font-bold text-xs rounded-xl transition shadow-xs flex items-center space-x-1.5"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    <span>Print Document</span>
+                    <span>Print</span>
                   </button>
                 </div>
               </div>
@@ -357,21 +427,19 @@ export const StudentDashboard: React.FC = () => {
         )}
       </div>
 
-      {/* 1. Print Configuration Modal */}
+      {/* Modals */}
       <PrintModal
         document={selectedDocForPrint}
         onClose={() => setSelectedDocForPrint(null)}
         onProceedToPayment={handleProceedToPayment}
       />
 
-      {/* 2. UPI Payment Scanner Modal */}
       <UpiPaymentModal
         order={orderForPayment}
         onClose={() => setOrderForPayment(null)}
         onPaymentSuccess={handlePaymentSuccess}
       />
 
-      {/* 3. Canva-Style Photo Grid Layout Modal */}
       <PhotoLayoutModal
         availableDocs={documents}
         isOpen={isPhotoLayoutOpen}

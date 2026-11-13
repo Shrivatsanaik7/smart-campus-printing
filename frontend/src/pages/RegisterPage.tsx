@@ -55,18 +55,21 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-slate-50">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 sm:p-10 rounded-2xl shadow-sm border border-slate-200">
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8 bg-[#FAF8F5]">
+      <div className="max-w-md w-full space-y-8 bg-white p-8 sm:p-10 rounded-3xl shadow-xs border border-[#EAE4D9]">
         <div className="text-center">
-          <div className="inline-flex w-12 h-12 rounded-2xl bg-brand-600 text-white items-center justify-center mb-3 shadow-md shadow-brand-500/20">
+          <div className="inline-flex w-12 h-12 rounded-2xl bg-[#E8EFEA] text-[#1B3B2B] items-center justify-center mb-3 shadow-xs">
             <Printer className="w-6 h-6" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Create Student Account</h2>
-          <p className="mt-1 text-sm text-slate-500">Sign up to upload and print documents without waiting in queues</p>
+          <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#386B4D] block mb-1">
+            campusprint.
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-serif text-[#163326] tracking-tight">Create Student Account</h2>
+          <p className="mt-1 text-xs sm:text-sm text-[#52665B]">Sign up to upload and print documents without waiting in queues</p>
         </div>
 
         {error && (
-          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-sm flex items-center space-x-2">
+          <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-sm flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
@@ -74,65 +77,65 @@ export const RegisterPage: React.FC = () => {
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1">
               Full Name
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <User className="w-4 h-4 text-[#7D9185] absolute left-3.5 top-3.5" />
               <input
                 type="text"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Aarav Sharma"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D5E3D8] focus:outline-none focus:ring-2 focus:ring-[#1B3B2B] text-sm text-[#163326]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1">
               College Email
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <Mail className="w-4 h-4 text-[#7D9185] absolute left-3.5 top-3.5" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@iie.edu"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D5E3D8] focus:outline-none focus:ring-2 focus:ring-[#1B3B2B] text-sm text-[#163326]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1">
               Mobile Phone (For Pickup SMS / OTP)
             </label>
             <div className="relative">
-              <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <Phone className="w-4 h-4 text-[#7D9185] absolute left-3.5 top-3.5" />
               <input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D5E3D8] focus:outline-none focus:ring-2 focus:ring-[#1B3B2B] text-sm text-[#163326]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1">
               College Campus
             </label>
             <div className="relative">
-              <School className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <School className="w-4 h-4 text-[#7D9185] absolute left-3.5 top-3.5" />
               <select
                 value={collegeId}
                 onChange={(e) => setCollegeId(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm bg-white"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D5E3D8] focus:outline-none focus:ring-2 focus:ring-[#1B3B2B] text-sm bg-white text-[#163326]"
               >
                 {colleges.map((col) => (
                   <option key={col.id} value={col.id}>
@@ -144,11 +147,11 @@ export const RegisterPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1">
               Password (Min 6 chars)
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+              <Lock className="w-4 h-4 text-[#7D9185] absolute left-3.5 top-3.5" />
               <input
                 type="password"
                 required
@@ -156,7 +159,7 @@ export const RegisterPage: React.FC = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#D5E3D8] focus:outline-none focus:ring-2 focus:ring-[#1B3B2B] text-sm text-[#163326]"
               />
             </div>
           </div>
@@ -164,22 +167,21 @@ export const RegisterPage: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full mt-2 py-3 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 transition shadow-sm shadow-brand-500/20 disabled:opacity-50 flex items-center justify-center space-x-2"
+            className="w-full mt-2 py-3 rounded-xl bg-[#1B3B2B] hover:bg-[#142F22] text-white font-bold text-sm transition shadow-xs disabled:opacity-50 flex items-center justify-center space-x-2"
           >
             {isSubmitting ? (
               <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
             ) : (
               <>
-                <span>Complete Registration</span>
-                <ArrowRight className="w-4 h-4" />
+                <span>Complete Registration ↗</span>
               </>
             )}
           </button>
         </form>
 
-        <div className="text-center text-sm text-slate-500">
+        <div className="text-center text-sm text-[#52665B]">
           Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-brand-600 hover:text-brand-700">
+          <Link to="/login" className="font-bold text-[#1B3B2B] hover:underline">
             Sign in
           </Link>
         </div>

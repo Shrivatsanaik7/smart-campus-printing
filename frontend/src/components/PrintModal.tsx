@@ -106,39 +106,39 @@ export const PrintModal: React.FC<PrintModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="relative bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="relative bg-white rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl border border-[#EAE4D9] animate-in fade-in zoom-in-95 duration-200">
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-6 right-6 p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+          className="absolute top-6 right-6 p-2 rounded-xl text-[#7D9185] hover:text-[#163326] hover:bg-[#FAF8F5] transition"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Modal Header */}
         <div className="flex items-center space-x-3 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center shadow-xs">
             <Printer className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-slate-900 tracking-tight">Configure & Print</h3>
-            <p className="text-xs text-slate-500 font-medium truncate max-w-sm">{doc.original_name}</p>
+            <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#163326] tracking-tight">Configure & Print</h3>
+            <p className="text-xs text-[#52665B] font-medium truncate max-w-sm">{doc.original_name}</p>
           </div>
         </div>
 
         {/* Document Stats Pill */}
-        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-6 flex items-center justify-between text-xs">
+        <div className="bg-[#FAF8F5] border border-[#EAE4D9] rounded-2xl p-3.5 mb-6 flex items-center justify-between text-xs">
           <div className="flex items-center space-x-2">
-            <FileText className="w-4 h-4 text-slate-400" />
-            <span className="font-semibold text-slate-700">Analyzed Pages:</span>
-            <span className="font-bold text-brand-600">{totalDocPages} total</span>
+            <FileText className="w-4 h-4 text-[#386B4D]" />
+            <span className="font-semibold text-[#163326]">Analyzed Pages:</span>
+            <span className="font-bold text-[#1B3B2B]">{totalDocPages} total</span>
           </div>
-          <div className="flex items-center space-x-2 text-slate-500">
-            <span className="px-2 py-0.5 rounded-md bg-white border border-slate-200">
+          <div className="flex items-center space-x-2 text-[#52665B]">
+            <span className="px-2 py-0.5 rounded-md bg-white border border-[#D5E3D8] font-bold">
               {doc.bw_pages_count || totalDocPages} B&W
             </span>
-            <span className="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700 font-semibold">
+            <span className="px-2 py-0.5 rounded-md bg-[#E8EFEA] border border-[#C5D9CB] text-[#1B3B2B] font-bold">
               {doc.color_pages_count || 0} Color
             </span>
           </div>
@@ -154,13 +154,13 @@ export const PrintModal: React.FC<PrintModalProps> = ({
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Print Shop Selection */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1.5">
               Select Campus Print Shop
             </label>
             <select
               value={selectedShopId}
               onChange={(e) => setSelectedShopId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5E3D8] text-sm font-medium focus:ring-2 focus:ring-[#1B3B2B] focus:outline-none bg-white text-[#163326]"
             >
               {colleges.flatMap((col) =>
                 (col.shops || []).map((s) => (
@@ -174,89 +174,89 @@ export const PrintModal: React.FC<PrintModalProps> = ({
 
           {/* Color Mode Options */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1.5">
               Color Mode
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => setColorMode('auto_detect')}
-                className={`p-3 rounded-xl border text-left transition ${
+                className={`p-3 rounded-2xl border text-left transition ${
                   colorMode === 'auto_detect'
-                    ? 'border-brand-600 bg-brand-50/70 text-brand-900 ring-2 ring-brand-500/20'
-                    : 'border-slate-200 hover:border-slate-300 text-slate-700'
+                    ? 'border-[#1B3B2B] bg-[#E8EFEA] text-[#1B3B2B] ring-2 ring-[#1B3B2B]/20'
+                    : 'border-[#EAE4D9] hover:border-[#D5E3D8] text-[#52665B] bg-[#FAF8F5]'
                 }`}
               >
                 <div className="flex items-center space-x-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#386B4D]" />
                   <span className="text-xs font-bold">Auto-Detect</span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">Pay B&W rate for text, color for photos</p>
+                <p className="text-[11px] text-[#7D9185] mt-0.5">Pay B&W rate for text, color for photos</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setColorMode('bw')}
-                className={`p-3 rounded-xl border text-left transition ${
+                className={`p-3 rounded-2xl border text-left transition ${
                   colorMode === 'bw'
-                    ? 'border-brand-600 bg-brand-50/70 text-brand-900 ring-2 ring-brand-500/20'
-                    : 'border-slate-200 hover:border-slate-300 text-slate-700'
+                    ? 'border-[#1B3B2B] bg-[#E8EFEA] text-[#1B3B2B] ring-2 ring-[#1B3B2B]/20'
+                    : 'border-[#EAE4D9] hover:border-[#D5E3D8] text-[#52665B] bg-[#FAF8F5]'
                 }`}
               >
                 <div className="text-xs font-bold">Black & White</div>
-                <p className="text-[11px] text-slate-500 mt-0.5">₹2.00 / page</p>
+                <p className="text-[11px] text-[#7D9185] mt-0.5">₹2.00 / page</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setColorMode('color')}
-                className={`p-3 rounded-xl border text-left transition ${
+                className={`p-3 rounded-2xl border text-left transition ${
                   colorMode === 'color'
-                    ? 'border-brand-600 bg-brand-50/70 text-brand-900 ring-2 ring-brand-500/20'
-                    : 'border-slate-200 hover:border-slate-300 text-slate-700'
+                    ? 'border-[#1B3B2B] bg-[#E8EFEA] text-[#1B3B2B] ring-2 ring-[#1B3B2B]/20'
+                    : 'border-[#EAE4D9] hover:border-[#D5E3D8] text-[#52665B] bg-[#FAF8F5]'
                 }`}
               >
-                <div className="text-xs font-bold text-indigo-700">Full Color</div>
-                <p className="text-[11px] text-slate-500 mt-0.5">₹10.00 / page</p>
+                <div className="text-xs font-bold text-[#1B3B2B]">Full Color</div>
+                <p className="text-[11px] text-[#7D9185] mt-0.5">₹10.00 / page</p>
               </button>
             </div>
           </div>
 
           {/* Duplex (Sides) Options */}
           <div>
-            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+            <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1.5">
               Print Sides (Duplex)
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setDuplex('simplex')}
-                className={`p-3 rounded-xl border text-left transition ${
+                className={`p-3 rounded-2xl border text-left transition ${
                   duplex === 'simplex'
-                    ? 'border-brand-600 bg-brand-50/70 text-brand-900 ring-2 ring-brand-500/20'
-                    : 'border-slate-200 hover:border-slate-300 text-slate-700'
+                    ? 'border-[#1B3B2B] bg-[#E8EFEA] text-[#1B3B2B] ring-2 ring-[#1B3B2B]/20'
+                    : 'border-[#EAE4D9] hover:border-[#D5E3D8] text-[#52665B] bg-[#FAF8F5]'
                 }`}
               >
                 <div className="text-xs font-bold">Single-Sided (Simplex)</div>
-                <p className="text-[11px] text-slate-500 mt-0.5">Standard single page per sheet</p>
+                <p className="text-[11px] text-[#7D9185] mt-0.5">Standard single page per sheet</p>
               </button>
 
               <button
                 type="button"
                 onClick={() => setDuplex('duplex_long')}
-                className={`p-3 rounded-xl border text-left transition ${
+                className={`p-3 rounded-2xl border text-left transition ${
                   duplex === 'duplex_long'
-                    ? 'border-brand-600 bg-brand-50/70 text-brand-900 ring-2 ring-brand-500/20'
-                    : 'border-slate-200 hover:border-slate-300 text-slate-700'
+                    ? 'border-[#1B3B2B] bg-[#E8EFEA] text-[#1B3B2B] ring-2 ring-[#1B3B2B]/20'
+                    : 'border-[#EAE4D9] hover:border-[#D5E3D8] text-[#52665B] bg-[#FAF8F5]'
                 }`}
               >
                 <div className="flex items-center space-x-1">
                   <span className="text-xs font-bold">Double-Sided</span>
-                  <span className="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">
+                  <span className="px-1.5 py-0.2 rounded bg-[#C5D9CB] text-[#1B3B2B] text-[10px] font-bold">
                     -25% OFF
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">Flip on long edge (₹1.50/side)</p>
+                <p className="text-[11px] text-[#7D9185] mt-0.5">Flip on long edge (₹1.50/side)</p>
               </button>
             </div>
           </div>
@@ -264,22 +264,22 @@ export const PrintModal: React.FC<PrintModalProps> = ({
           {/* Copies & Paper Size */}
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1.5">
                 Number of Copies
               </label>
-              <div className="flex items-center border border-slate-200 rounded-xl overflow-hidden">
+              <div className="flex items-center border border-[#D5E3D8] rounded-xl overflow-hidden bg-[#FAF8F5]">
                 <button
                   type="button"
                   onClick={() => setCopies((c) => Math.max(1, c - 1))}
-                  className="px-4 py-2 bg-slate-50 text-slate-600 hover:bg-slate-100 font-bold transition"
+                  className="px-4 py-2 bg-[#FAF8F5] text-[#163326] hover:bg-[#EAE4D9] font-bold transition"
                 >
                   -
                 </button>
-                <span className="flex-1 text-center font-bold text-slate-800 text-sm">{copies}</span>
+                <span className="flex-1 text-center font-bold text-[#163326] text-sm">{copies}</span>
                 <button
                   type="button"
                   onClick={() => setCopies((c) => c + 1)}
-                  className="px-4 py-2 bg-slate-50 text-slate-600 hover:bg-slate-100 font-bold transition"
+                  className="px-4 py-2 bg-[#FAF8F5] text-[#163326] hover:bg-[#EAE4D9] font-bold transition"
                 >
                   +
                 </button>
@@ -287,13 +287,13 @@ export const PrintModal: React.FC<PrintModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-1.5">
                 Paper Size
               </label>
               <select
                 value={paperSize}
                 onChange={(e) => setPaperSize(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5E3D8] text-sm font-medium focus:ring-2 focus:ring-[#1B3B2B] focus:outline-none bg-white text-[#163326]"
               >
                 <option value="A4">A4 (Standard)</option>
                 <option value="A3">A3 (Poster / Ledger)</option>
@@ -302,10 +302,10 @@ export const PrintModal: React.FC<PrintModalProps> = ({
           </div>
 
           {/* Price Summary & Proceed to Payment Button */}
-          <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
+          <div className="pt-4 border-t border-[#EAE4D9] flex items-center justify-between">
             <div>
-              <span className="text-xs text-slate-500 block">Total Amount</span>
-              <span className="text-2xl font-extrabold text-slate-900 tracking-tight">
+              <span className="text-xs text-[#7D9185] block">Total Amount</span>
+              <span className="text-2xl font-serif font-extrabold text-[#163326] tracking-tight">
                 ₹{estimatedPrice.toFixed(2)}
               </span>
             </div>
@@ -313,7 +313,7 @@ export const PrintModal: React.FC<PrintModalProps> = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-3 rounded-xl bg-brand-600 text-white font-bold hover:bg-brand-700 transition shadow-md shadow-brand-500/25 disabled:opacity-50 flex items-center space-x-2 text-sm"
+              className="px-6 py-3 rounded-xl bg-[#1B3B2B] hover:bg-[#142F22] text-white font-bold transition shadow-xs disabled:opacity-50 flex items-center space-x-2 text-sm"
             >
               {isSubmitting ? (
                 <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>

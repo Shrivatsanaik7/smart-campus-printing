@@ -309,25 +309,25 @@ export const OperatorDashboard: React.FC = () => {
   const awaitingPaymentCount = queue.filter((o) => o.status === 'awaiting_payment').length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Operator Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between pb-6 border-b border-slate-200 mb-8 gap-4">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      {/* Operator Header matching Screenshot 1 & 2 aesthetic */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between pb-8 border-b border-[#EAE4D9] mb-8 gap-6">
         <div>
-          <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-bold mb-2">
-            <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-[#E8EFEA] text-[#1B3B2B] text-xs font-bold mb-2.5">
+            <span className="w-2 h-2 rounded-full bg-[#386B4D] animate-pulse"></span>
             <span>Shop Operator Live Workstation</span>
           </div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Print Queue Management</h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Incoming student uploads are received here automatically and queued for physical printing.
+          <h1 className="text-3xl sm:text-4xl font-serif text-[#163326] tracking-tight">Print Queue Management</h1>
+          <p className="text-[#52665B] text-xs sm:text-sm mt-1 max-w-xl">
+            Incoming student uploads are received here automatically and dispatched directly to your connected physical printer.
           </p>
         </div>
 
         {/* Counter Pickup OTP Verification Box */}
-        <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm w-full lg:w-96">
-          <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2 flex items-center justify-between">
+        <div className="bg-white border border-[#EAE4D9] rounded-3xl p-5 shadow-xs w-full lg:w-96">
+          <div className="text-[11px] font-bold text-[#52665B] uppercase tracking-wider mb-2.5 flex items-center justify-between">
             <span className="flex items-center space-x-1.5">
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <ShieldCheck className="w-4 h-4 text-[#386B4D]" />
               <span>Verify Student Pickup OTP</span>
             </span>
           </div>
@@ -339,11 +339,11 @@ export const OperatorDashboard: React.FC = () => {
               value={otpInput}
               onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
               placeholder="e.g. 4829"
-              className="flex-1 px-3 py-2 text-center text-lg tracking-widest font-mono font-bold rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="flex-1 px-3 py-2 text-center text-lg tracking-widest font-mono font-bold rounded-xl border border-[#D5E3D8] bg-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#1B3B2B] text-[#163326]"
             />
             <button
               type="submit"
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition shadow-sm"
+              className="px-4 py-2 bg-[#1B3B2B] hover:bg-[#142F22] text-white font-bold rounded-xl text-xs transition shadow-xs"
             >
               Verify OTP
             </button>
@@ -351,9 +351,9 @@ export const OperatorDashboard: React.FC = () => {
 
           {otpMessage && (
             <div
-              className={`mt-2.5 p-2 rounded-lg text-xs font-medium ${
+              className={`mt-2.5 p-2.5 rounded-xl text-xs font-medium ${
                 otpMessage.type === 'success'
-                  ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                  ? 'bg-[#E8EFEA] border border-[#C5D9CB] text-[#1B3B2B]'
                   : 'bg-rose-50 border border-rose-200 text-rose-700'
               }`}
             >
@@ -364,33 +364,33 @@ export const OperatorDashboard: React.FC = () => {
       </div>
 
       {/* Autonomous Auto-Print Command Bar */}
-      <div className={`p-4 sm:p-5 rounded-3xl border transition-all duration-300 shadow-sm mb-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 ${
+      <div className={`p-5 sm:p-6 rounded-3xl border transition-all duration-300 shadow-sm mb-8 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 ${
         autoPrintEnabled 
-          ? 'bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 border-indigo-500/40 text-white shadow-indigo-900/10' 
-          : 'bg-white border-slate-200 text-slate-800'
+          ? 'bg-[#1B3B2B] border-[#2E583F] text-white shadow-md' 
+          : 'bg-white border-[#EAE4D9] text-[#163326]'
       }`}>
         <div className="flex items-center space-x-4">
           <div className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold shadow-md transition ${
-            autoPrintEnabled ? 'bg-emerald-500 text-white shadow-emerald-500/30 ring-4 ring-emerald-500/20' : 'bg-slate-100 text-slate-500'
+            autoPrintEnabled ? 'bg-[#386B4D] text-white shadow-[#386B4D]/30 ring-4 ring-[#386B4D]/30' : 'bg-[#E8EFEA] text-[#1B3B2B]'
           }`}>
             <Zap className={`w-6 h-6 ${autoPrintEnabled ? 'animate-pulse' : ''}`} />
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h3 className="font-extrabold text-base tracking-tight">
+              <h3 className="font-serif font-bold text-base sm:text-lg tracking-tight">
                 {autoPrintEnabled ? 'Autonomous Zero-Touch Printing: ACTIVE' : 'Autonomous Auto-Print Mode'}
               </h3>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider ${
                 autoPrintEnabled 
                   ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/40' 
-                  : 'bg-slate-100 text-slate-600 border border-slate-200'
+                  : 'bg-[#E8EFEA] text-[#1B3B2B] border border-[#D5E3D8]'
               }`}>
                 {autoPrintEnabled ? 'Zero Clicks Required' : 'Manual Mode'}
               </span>
             </div>
-            <p className={`text-xs mt-1 ${autoPrintEnabled ? 'text-indigo-200/90' : 'text-slate-500'}`}>
+            <p className={`text-xs mt-1 leading-relaxed ${autoPrintEnabled ? 'text-emerald-100/90' : 'text-[#52665B]'}`}>
               {autoPrintEnabled 
-                ? `Directly connected to "${selectedPrinter}". Every student document received prints physically without dialog prompts.` 
+                ? `Directly linked to "${selectedPrinter}". Every student document received spools physically and triggers 1-click Windows Print Dialog.` 
                 : 'Turn on once: all subsequent documents uploaded & paid will print automatically with zero operator clicks.'}
             </p>
           </div>
@@ -399,16 +399,22 @@ export const OperatorDashboard: React.FC = () => {
         {/* Physical Printer Selector & Actions */}
         <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto justify-end">
           {/* Real USB / Bluetooth Printer Dropdown */}
-          <div className="flex items-center space-x-2 bg-black/20 backdrop-blur-sm px-3 py-1.5 rounded-2xl border border-white/10">
-            <Printer className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-            <span className="text-[11px] font-bold text-slate-300 uppercase hidden sm:inline">Printer:</span>
+          <div className={`flex items-center space-x-2 px-3.5 py-2 rounded-2xl border ${
+            autoPrintEnabled ? 'bg-black/20 border-white/10 text-white' : 'bg-[#FAF8F5] border-[#D5E3D8] text-[#163326]'
+          }`}>
+            <Printer className={`w-4 h-4 flex-shrink-0 ${autoPrintEnabled ? 'text-emerald-300' : 'text-[#386B4D]'}`} />
+            <span className="text-[11px] font-bold uppercase hidden sm:inline opacity-80">Printer:</span>
             <select
               value={selectedPrinter}
               onChange={(e) => {
                 setSelectedPrinter(e.target.value);
                 localStorage.setItem('campus_selected_printer', e.target.value);
               }}
-              className="bg-slate-800 text-white text-xs font-bold rounded-xl border border-slate-700 px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer max-w-[200px] truncate"
+              className={`text-xs font-bold rounded-xl px-2.5 py-1 focus:outline-none cursor-pointer max-w-[200px] truncate border ${
+                autoPrintEnabled 
+                  ? 'bg-[#142F22] text-white border-[#2A593E] focus:ring-2 focus:ring-emerald-400' 
+                  : 'bg-white text-[#163326] border-[#D5E3D8] focus:ring-2 focus:ring-[#1B3B2B]'
+              }`}
             >
               {availablePrinters.map((p) => (
                 <option key={p} value={p}>
@@ -423,8 +429,12 @@ export const OperatorDashboard: React.FC = () => {
             type="button"
             onClick={handleTestPrint}
             disabled={testingPrinter}
-            className="px-3.5 py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold rounded-xl border border-white/20 transition flex items-center space-x-1.5"
-            title="Send test page through MS Word and hardware spooler"
+            className={`px-3.5 py-2 text-xs font-bold rounded-xl border transition flex items-center space-x-1.5 ${
+              autoPrintEnabled 
+                ? 'bg-white/10 hover:bg-white/20 text-white border-white/20' 
+                : 'bg-white hover:bg-[#FAF8F5] text-[#1B3B2B] border-[#D5E3D8]'
+            }`}
+            title="Send test page through Windows Print Dialog & hardware spooler"
           >
             <Printer className="w-3.5 h-3.5 text-emerald-400" />
             <span>{testingPrinter ? 'Sending Test...' : 'Test Printer'}</span>
@@ -440,10 +450,10 @@ export const OperatorDashboard: React.FC = () => {
           <button
             type="button"
             onClick={handleToggleAutoPrint}
-            className={`px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-md flex items-center space-x-2 ${
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs transition shadow-sm flex items-center space-x-2 ${
               autoPrintEnabled
-                ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700'
-                : 'bg-brand-600 hover:bg-brand-700 text-white shadow-brand-500/20'
+                ? 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
+                : 'bg-[#1B3B2B] hover:bg-[#142F22] text-white'
             }`}
           >
             <Zap className="w-3.5 h-3.5" />
@@ -454,87 +464,87 @@ export const OperatorDashboard: React.FC = () => {
 
       {/* Queue Stat Tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
+        <div className="p-5 bg-white border border-[#EAE4D9] rounded-3xl shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold text-[#52665B] uppercase">
             <span>Waiting in Queue</span>
-            <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-slate-900">{queuedCount}</div>
-          <span className="text-xs text-slate-400">Ready to print</span>
+          <div className="mt-2 text-3xl font-extrabold text-[#163326] font-serif">{queuedCount}</div>
+          <span className="text-xs text-[#7D9185]">Ready to print</span>
         </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
+        <div className="p-5 bg-white border border-[#EAE4D9] rounded-3xl shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold text-[#52665B] uppercase">
             <span>Currently Printing</span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
               <Printer className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-amber-600">{printingCount}</div>
-          <span className="text-xs text-slate-400">Physical spool active</span>
+          <div className="mt-2 text-3xl font-extrabold text-amber-700 font-serif">{printingCount}</div>
+          <span className="text-xs text-[#7D9185]">Physical spool active</span>
         </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
+        <div className="p-5 bg-white border border-[#EAE4D9] rounded-3xl shadow-xs">
+          <div className="flex items-center justify-between text-xs font-bold text-[#52665B] uppercase">
             <span>Ready for Pickup</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-2 text-2xl font-extrabold text-emerald-600">{readyCount}</div>
-          <span className="text-xs text-slate-400">Awaiting student OTP</span>
+          <div className="mt-2 text-3xl font-extrabold text-[#1B3B2B] font-serif">{readyCount}</div>
+          <span className="text-xs text-[#7D9185]">Awaiting student OTP</span>
         </div>
 
-        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col justify-between">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-500 uppercase">
+        <div className="p-5 bg-white border border-[#EAE4D9] rounded-3xl shadow-xs flex flex-col justify-between">
+          <div className="flex items-center justify-between text-xs font-bold text-[#52665B] uppercase">
             <span>Physical Printer</span>
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-              ACTIVE
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E8EFEA] text-[#1B3B2B]">
+              CONNECTED
             </span>
           </div>
           <div className="mt-1">
-            <span className="text-sm font-bold text-slate-800 block truncate" title={selectedPrinter}>
+            <span className="text-sm font-bold text-[#163326] block truncate" title={selectedPrinter}>
               {selectedPrinter}
             </span>
-            <span className="text-xs text-slate-400">USB / Bluetooth / Spooler</span>
+            <span className="text-xs text-[#7D9185]">USB / Bluetooth / Spooler</span>
           </div>
         </div>
       </div>
 
       {/* Queue Filter Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden mb-6">
-        <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white border border-[#EAE4D9] rounded-3xl shadow-xs overflow-hidden mb-6">
+        <div className="p-4 border-b border-[#EAE4D9] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center space-x-2 overflow-x-auto pb-1 sm:pb-0">
             <button
               onClick={() => setFilter('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
-                filter === 'all' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
+                filter === 'all' ? 'bg-[#1B3B2B] text-white shadow-xs' : 'text-[#52665B] hover:bg-[#FAF8F5]'
               }`}
             >
               All Jobs ({queue.length})
             </button>
             <button
               onClick={() => setFilter('queued')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
-                filter === 'queued' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
+                filter === 'queued' ? 'bg-[#1B3B2B] text-white shadow-xs' : 'text-[#52665B] hover:bg-[#FAF8F5]'
               }`}
             >
               Queued ({queuedCount})
             </button>
             <button
               onClick={() => setFilter('printing')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
-                filter === 'printing' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
+                filter === 'printing' ? 'bg-[#1B3B2B] text-white shadow-xs' : 'text-[#52665B] hover:bg-[#FAF8F5]'
               }`}
             >
               Printing ({printingCount})
             </button>
             <button
               onClick={() => setFilter('ready')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
-                filter === 'ready' ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
+                filter === 'ready' ? 'bg-[#1B3B2B] text-white shadow-xs' : 'text-[#52665B] hover:bg-[#FAF8F5]'
               }`}
             >
               Ready for Pickup ({readyCount})
@@ -542,8 +552,8 @@ export const OperatorDashboard: React.FC = () => {
             {awaitingPaymentCount > 0 && (
               <button
                 onClick={() => setFilter('pending_payment')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
-                  filter === 'pending_payment' ? 'bg-amber-600 text-white' : 'text-amber-700 bg-amber-50 hover:bg-amber-100'
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex-shrink-0 ${
+                  filter === 'pending_payment' ? 'bg-amber-600 text-white' : 'text-amber-800 bg-amber-50 hover:bg-amber-100'
                 }`}
               >
                 Awaiting Mobile Payment ({awaitingPaymentCount})
@@ -554,17 +564,17 @@ export const OperatorDashboard: React.FC = () => {
           <div className="flex items-center space-x-3 text-xs">
             <button
               onClick={fetchQueue}
-              className="flex items-center space-x-1.5 text-slate-600 hover:text-brand-600 font-semibold"
+              className="flex items-center space-x-1.5 text-[#52665B] hover:text-[#1B3B2B] font-bold"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh</span>
             </button>
-            <label className="flex items-center space-x-1 text-slate-500 cursor-pointer">
+            <label className="flex items-center space-x-1.5 text-[#52665B] cursor-pointer font-medium">
               <input
                 type="checkbox"
                 checked={autoRefresh}
                 onChange={(e) => setAutoRefresh(e.target.checked)}
-                className="rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                className="rounded border-[#D5E3D8] text-[#1B3B2B] focus:ring-[#1B3B2B]"
               />
               <span>Live Auto-sync</span>
             </label>
@@ -573,19 +583,19 @@ export const OperatorDashboard: React.FC = () => {
 
         {/* Live Queue Table */}
         {loading ? (
-          <div className="p-12 text-center text-slate-400 text-sm">Loading queue...</div>
+          <div className="p-12 text-center text-[#7D9185] text-sm">Loading queue...</div>
         ) : filteredQueue.length === 0 ? (
           <div className="p-16 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
+            <div className="w-16 h-16 rounded-3xl bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center mx-auto mb-3">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="font-bold text-slate-800 text-base">Print queue is all caught up!</h3>
-            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            <h3 className="font-serif font-bold text-[#163326] text-base">Print queue is all caught up!</h3>
+            <p className="text-xs text-[#52665B] mt-1 max-w-sm mx-auto">
               Any document uploaded and paid by a student will appear here immediately for printing.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-[#EAE4D9]">
             {filteredQueue.map((order) => {
               const item = order.items[0];
               const isAwaitingPayment = order.status === 'awaiting_payment';
@@ -595,31 +605,31 @@ export const OperatorDashboard: React.FC = () => {
               const viewUrl = item?.document_id ? `/api/v1/documents/${item.document_id}/view?token=${token}` : '#';
 
               return (
-                <div key={order.id} className="p-5 hover:bg-slate-50/60 transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div key={order.id} className="p-5 hover:bg-[#FAF8F5]/80 transition flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                   {/* Left: Order Info & Student Details */}
                   <div className="flex items-start space-x-4">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold text-xs ${
-                      isAwaitingPayment ? 'bg-amber-100 text-amber-800' : 'bg-brand-50 text-brand-600'
+                    <div className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 font-bold text-xs ${
+                      isAwaitingPayment ? 'bg-amber-100 text-amber-800' : 'bg-[#E8EFEA] text-[#1B3B2B]'
                     }`}>
                       #{order.order_number.split('-').pop()}
                     </div>
                     <div>
                       <div className="flex items-center space-x-2">
-                        <h4 className="font-bold text-slate-900 text-sm">{order.student_name}</h4>
-                        <span className="text-xs text-slate-400">•</span>
-                        <span className="text-xs font-mono text-slate-500">{order.student_email}</span>
+                        <h4 className="font-bold text-[#163326] text-sm">{order.student_name || 'Student'}</h4>
+                        <span className="text-xs text-[#D5E3D8]">•</span>
+                        <span className="text-xs font-mono text-[#52665B]">{order.student_email}</span>
                         {order.student_phone && (
                           <>
-                            <span className="text-xs text-slate-400">•</span>
-                            <span className="text-xs text-slate-500">{order.student_phone}</span>
+                            <span className="text-xs text-[#D5E3D8]">•</span>
+                            <span className="text-xs text-[#52665B]">{order.student_phone}</span>
                           </>
                         )}
                       </div>
 
                       {/* Document Details & View File Action */}
                       <div className="flex items-center space-x-3 mt-2">
-                        <span className="inline-flex items-center space-x-1.5 text-xs text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg font-medium">
-                          <FileText className="w-3.5 h-3.5 text-slate-500" />
+                        <span className="inline-flex items-center space-x-1.5 text-xs text-[#163326] bg-[#FAF8F5] border border-[#EAE4D9] px-2.5 py-1 rounded-xl font-medium">
+                          <FileText className="w-3.5 h-3.5 text-[#386B4D]" />
                           <span className="truncate max-w-xs">{item?.original_name || 'Document'}</span>
                         </span>
 
@@ -629,9 +639,9 @@ export const OperatorDashboard: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setViewingDoc({ id: item.document_id, name: item.original_name || 'Document' })}
-                              className="inline-flex items-center space-x-1 text-xs font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 border border-brand-200/80 px-2.5 py-1 rounded-lg transition shadow-sm"
+                              className="inline-flex items-center space-x-1 text-xs font-bold text-[#1B3B2B] bg-[#E8EFEA] hover:bg-[#D5E3D8] border border-[#C5D9CB] px-2.5 py-1 rounded-xl transition shadow-xs"
                             >
-                              <Eye className="w-3.5 h-3.5 text-brand-600" />
+                              <Eye className="w-3.5 h-3.5 text-[#1B3B2B]" />
                               <span>View File</span>
                             </button>
 
@@ -640,7 +650,7 @@ export const OperatorDashboard: React.FC = () => {
                               target="_blank"
                               rel="noreferrer"
                               title="Open in new browser tab"
-                              className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition"
+                              className="p-1 text-[#7D9185] hover:text-[#163326] hover:bg-[#E8EFEA] rounded-lg transition"
                             >
                               <ExternalLink className="w-3.5 h-3.5" />
                             </a>
@@ -650,19 +660,19 @@ export const OperatorDashboard: React.FC = () => {
 
                       {/* Print Settings Pills */}
                       <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-600">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4D9] text-[11px] font-semibold text-[#52665B]">
                           {item?.copies} {item?.copies === 1 ? 'copy' : 'copies'}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-600 uppercase">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4D9] text-[11px] font-semibold text-[#52665B] uppercase">
                           {item?.color_mode}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-600 uppercase">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4D9] text-[11px] font-semibold text-[#52665B] uppercase">
                           {item?.duplex}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-100 text-[11px] font-semibold text-slate-600">
+                        <span className="px-2.5 py-0.5 rounded-lg bg-[#FAF8F5] border border-[#EAE4D9] text-[11px] font-semibold text-[#52665B]">
                           {item?.paper_size}
                         </span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-[#7D9185]">
                           ({item?.selected_pages_count} pages • ₹{order.total_amount.toFixed(2)})
                         </span>
                       </div>
@@ -678,11 +688,11 @@ export const OperatorDashboard: React.FC = () => {
                           isAwaitingPayment
                             ? 'bg-amber-100 text-amber-800'
                             : isQueued
-                            ? 'bg-blue-100 text-blue-800'
+                            ? 'bg-[#E8EFEA] text-[#1B3B2B]'
                             : isPrinting
-                            ? 'bg-indigo-100 text-indigo-800 animate-pulse'
+                            ? 'bg-amber-50 text-amber-800 animate-pulse'
                             : isReady
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-[#E8EFEA] text-[#1B3B2B]'
                             : 'bg-slate-100 text-slate-600'
                         }`}
                       >
@@ -691,8 +701,8 @@ export const OperatorDashboard: React.FC = () => {
 
                       {/* Show Pickup OTP if ready for pickup */}
                       {isReady && order.pickup_otp && (
-                        <div className="text-[11px] text-slate-500 mt-1 font-mono text-right">
-                          OTP: <span className="font-bold text-emerald-600 text-xs">{order.pickup_otp}</span>
+                        <div className="text-[11px] text-[#52665B] mt-1 font-mono text-right">
+                          OTP: <span className="font-bold text-[#1B3B2B] text-xs">{order.pickup_otp}</span>
                         </div>
                       )}
                     </div>
@@ -703,7 +713,7 @@ export const OperatorDashboard: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleCashPayAndPrint(order.id, item?.document_id)}
-                          className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center space-x-1.5"
+                          className="px-3.5 py-2 bg-[#1B3B2B] hover:bg-[#142F22] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center space-x-1.5"
                           title="Student pays cash at shop counter"
                         >
                           <CreditCard className="w-3.5 h-3.5" />
@@ -720,10 +730,11 @@ export const OperatorDashboard: React.FC = () => {
                               api.post(`/orders/${order.id}/auto-print`, { printer_name: selectedPrinter }).then(() => fetchQueue());
                               if (item?.document_id) printDocumentInBrowser(item.document_id);
                             }}
-                            className="px-3.5 py-2 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center space-x-1.5"
+                            className="px-4 py-2 bg-[#1B3B2B] hover:bg-[#142F22] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center space-x-1.5"
+                            title="1-Click Windows Native Print Pictures & Physical Spooler"
                           >
-                            <Printer className="w-3.5 h-3.5" />
-                            <span>Print Now</span>
+                            <Printer className="w-3.5 h-3.5 text-emerald-300" />
+                            <span>Print Now (1-Click)</span>
                           </button>
                         </>
                       )}
@@ -731,7 +742,7 @@ export const OperatorDashboard: React.FC = () => {
                       {isPrinting && (
                         <button
                           onClick={() => updateStatus(order.id, 'ready_for_pickup')}
-                          className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-sm flex items-center space-x-1.5"
+                          className="px-3.5 py-2 bg-[#1B3B2B] hover:bg-[#142F22] text-white text-xs font-bold rounded-xl transition shadow-xs flex items-center space-x-1.5"
                         >
                           <Check className="w-3.5 h-3.5" />
                           <span>Mark Ready for Pickup</span>
@@ -739,8 +750,8 @@ export const OperatorDashboard: React.FC = () => {
                       )}
 
                       {isReady && (
-                        <div className="px-3 py-1.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-xs font-semibold flex items-center space-x-1">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                        <div className="px-3 py-1.5 bg-[#FAF8F5] border border-[#EAE4D9] text-[#52665B] rounded-xl text-xs font-semibold flex items-center space-x-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-[#386B4D]" />
                           <span>Awaiting Student</span>
                         </div>
                       )}
@@ -755,21 +766,21 @@ export const OperatorDashboard: React.FC = () => {
 
       {/* Autonomous Auto-Print Setup & Permission Modal */}
       {showPermissionModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
-            <div className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mb-4 shadow-sm">
-              <Zap className="w-6 h-6 text-brand-600" />
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-[#EAE4D9] animate-in fade-in zoom-in-95 duration-200">
+            <div className="w-12 h-12 rounded-2xl bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center mb-4 shadow-xs">
+              <Zap className="w-6 h-6 text-[#1B3B2B]" />
             </div>
-            <h3 className="text-xl font-extrabold text-slate-900 tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#163326] tracking-tight">
               Printer Connection & Auto-Print Setup
             </h3>
-            <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#52665B] mt-2 leading-relaxed">
               Allow this workstation to link to your physical printer (USB / Bluetooth) and MS Word. Once permission is allowed, all incoming student print jobs will be printed automatically without prompt dialogs.
             </p>
 
             {/* Select Printer inside Modal */}
-            <div className="mt-4 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+            <div className="mt-5 p-4 bg-[#FAF8F5] border border-[#EAE4D9] rounded-2xl">
+              <label className="block text-[11px] font-bold text-[#52665B] uppercase tracking-wider mb-2">
                 Select Connected Physical Printer (USB / Bluetooth):
               </label>
               <select
@@ -778,7 +789,7 @@ export const OperatorDashboard: React.FC = () => {
                   setSelectedPrinter(e.target.value);
                   localStorage.setItem('campus_selected_printer', e.target.value);
                 }}
-                className="w-full bg-white text-slate-900 text-xs font-bold rounded-xl border border-slate-300 p-2.5 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full bg-white text-[#163326] text-xs font-bold rounded-xl border border-[#D5E3D8] p-2.5 focus:outline-none focus:ring-2 focus:ring-[#1B3B2B]"
               >
                 {availablePrinters.map((p) => (
                   <option key={p} value={p}>
@@ -791,24 +802,24 @@ export const OperatorDashboard: React.FC = () => {
                 type="button"
                 onClick={handleTestPrint}
                 disabled={testingPrinter}
-                className="mt-3 text-xs font-bold text-brand-600 hover:text-brand-700 flex items-center space-x-1"
+                className="mt-3 text-xs font-bold text-[#1B3B2B] hover:text-[#142F22] flex items-center space-x-1"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 text-[#386B4D]" />
                 <span>{testingPrinter ? 'Sending Test...' : 'Click to send a test print page now'}</span>
               </button>
             </div>
 
-            <div className="my-5 p-4 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl space-y-2.5 text-xs text-slate-700">
-              <div className="flex items-center space-x-2 font-semibold text-emerald-900">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <div className="my-5 p-4 bg-[#E8EFEA]/60 border border-[#C5D9CB] rounded-2xl space-y-2.5 text-xs text-[#163326]">
+              <div className="flex items-center space-x-2 font-semibold text-[#1B3B2B]">
+                <CheckCircle2 className="w-4 h-4 text-[#386B4D] flex-shrink-0" />
                 <span>Zero manual clicks or confirmations after payment</span>
               </div>
-              <div className="flex items-center space-x-2 font-semibold text-emerald-900">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <div className="flex items-center space-x-2 font-semibold text-[#1B3B2B]">
+                <CheckCircle2 className="w-4 h-4 text-[#386B4D] flex-shrink-0" />
                 <span>Supports MS Word documents, PDFs, and photo grid sheets</span>
               </div>
-              <div className="flex items-center space-x-2 font-semibold text-emerald-900">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+              <div className="flex items-center space-x-2 font-semibold text-[#1B3B2B]">
+                <CheckCircle2 className="w-4 h-4 text-[#386B4D] flex-shrink-0" />
                 <span>Permanent permission stored — you will never be asked again</span>
               </div>
             </div>
@@ -817,14 +828,14 @@ export const OperatorDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowPermissionModal(false)}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition"
+                className="px-4 py-2.5 rounded-xl border border-[#D5E3D8] text-[#52665B] font-semibold text-xs hover:bg-[#FAF8F5] transition"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleGrantPermissionAndActivate}
-                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-md shadow-brand-500/25 flex items-center space-x-1.5"
+                className="px-6 py-2.5 rounded-xl bg-[#1B3B2B] hover:bg-[#142F22] text-white font-bold text-xs transition shadow-xs flex items-center space-x-1.5"
               >
                 <span>Allow & Activate Auto-Printing →</span>
               </button>
@@ -835,17 +846,17 @@ export const OperatorDashboard: React.FC = () => {
 
       {/* Inline Document Preview Modal */}
       {viewingDoc && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-          <div className="bg-white rounded-3xl max-w-5xl w-full h-[90vh] shadow-2xl border border-slate-100 flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+          <div className="bg-white rounded-3xl max-w-5xl w-full h-[90vh] shadow-2xl border border-[#EAE4D9] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50/50">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#EAE4D9] bg-[#FAF8F5]">
               <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-xl bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center font-bold">
                   <FileText className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">{viewingDoc.name}</h3>
-                  <span className="text-[11px] text-slate-500">Student Document Preview</span>
+                  <h3 className="font-bold text-[#163326] text-sm">{viewingDoc.name}</h3>
+                  <span className="text-[11px] text-[#7D9185]">Student Document Preview</span>
                 </div>
               </div>
 
@@ -854,7 +865,7 @@ export const OperatorDashboard: React.FC = () => {
                   href={`/api/v1/documents/${viewingDoc.id}/view?token=${token}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-brand-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition flex items-center space-x-1.5"
+                  className="px-3 py-1.5 text-xs font-semibold text-[#163326] hover:text-[#1B3B2B] bg-white border border-[#D5E3D8] rounded-xl hover:bg-[#FAF8F5] transition flex items-center space-x-1.5"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Open in Tab</span>
@@ -862,7 +873,7 @@ export const OperatorDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setViewingDoc(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition"
+                  className="p-1.5 text-[#7D9185] hover:text-[#163326] hover:bg-[#E8EFEA] rounded-xl transition"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -870,7 +881,7 @@ export const OperatorDashboard: React.FC = () => {
             </div>
 
             {/* Modal Content - Embedded Preview */}
-            <div className="flex-1 bg-slate-100 overflow-hidden relative">
+            <div className="flex-1 bg-[#F5F2EB] overflow-hidden relative">
               <iframe
                 src={`/api/v1/documents/${viewingDoc.id}/view?token=${token}`}
                 title={viewingDoc.name}

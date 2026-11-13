@@ -2,8 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+:root, html, body {
+  color-scheme: light only !important;
+  supported-color-schemes: light !important;
+  background-color: #FAF8F5 !important;
+  color: #1E2E25 !important;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-[#FAF8F5] text-[#1E2E25] font-sans;
   }
 }

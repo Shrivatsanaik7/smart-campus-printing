@@ -113,29 +113,29 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
     : null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-      <div className="relative bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-slate-100 flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+      <div className="relative bg-white rounded-3xl max-w-4xl w-full p-6 sm:p-8 shadow-2xl border border-[#EAE4D9] flex flex-col max-h-[92vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+        <div className="flex items-center justify-between pb-4 border-b border-[#EAE4D9]">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center shadow-sm">
+            <div className="w-10 h-10 rounded-2xl bg-[#E8EFEA] text-[#1B3B2B] flex items-center justify-center shadow-xs">
               <LayoutGrid className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-slate-900 tracking-tight">Canva-Style Photo Grid Layout</h3>
-              <p className="text-xs text-slate-500">Arrange multiple photos onto a single A4 printable page with scissors cut lines</p>
+              <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#163326] tracking-tight">Canva-Style Photo Grid Layout</h3>
+              <p className="text-xs text-[#52665B]">Arrange multiple photos onto a single A4 printable page with scissors cut lines</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="p-2 rounded-xl text-[#7D9185] hover:text-[#163326] hover:bg-[#FAF8F5] transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {error && (
-          <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center space-x-2">
+          <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs flex items-center space-x-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
@@ -147,11 +147,11 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
           <div className="md:col-span-7 space-y-6">
             {/* 1. Select Photos */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-2">
                 1. Select Photos to Include ({selectedDocIds.length} selected)
               </label>
               {imageDocs.length === 0 ? (
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-500 text-center">
+                <div className="p-4 bg-[#FAF8F5] border border-[#EAE4D9] rounded-2xl text-xs text-[#7D9185] text-center">
                   No image files uploaded yet. Upload JPG or PNG photos first to arrange them on an A4 sheet.
                 </div>
               ) : (
@@ -165,11 +165,11 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
                         onClick={() => toggleSelectDoc(doc.id)}
                         className={`flex items-center space-x-2 p-2 rounded-xl border text-xs font-semibold transition ${
                           isSelected
-                            ? 'border-brand-600 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
-                            : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                            ? 'border-[#1B3B2B] bg-[#E8EFEA] text-[#1B3B2B] ring-2 ring-[#1B3B2B]/20'
+                            : 'border-[#D5E3D8] text-[#52665B] hover:border-[#1B3B2B]'
                         }`}
                       >
-                        <div className="w-6 h-6 rounded-lg bg-slate-200 overflow-hidden flex items-center justify-center">
+                        <div className="w-6 h-6 rounded-lg bg-[#FAF8F5] overflow-hidden flex items-center justify-center">
                           <img
                             src={`/api/v1/documents/${doc.id}/view?token=${token}`}
                             alt={doc.original_name}
@@ -177,7 +177,7 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
                           />
                         </div>
                         <span className="truncate max-w-[120px]">{doc.original_name}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-brand-600 ml-1" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[#1B3B2B] ml-1" />}
                       </button>
                     );
                   })}
@@ -187,7 +187,7 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
 
             {/* 2. Choose Grid Layout */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-[#52665B] uppercase tracking-wider mb-2">
                 2. Photos Per A4 Page Layout
               </label>
               <div className="grid grid-cols-3 gap-2">
@@ -196,33 +196,33 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setLayout(opt.id)}
-                    className={`p-2.5 rounded-xl border text-left transition ${
+                    className={`p-2.5 rounded-2xl border text-left transition ${
                       layout === opt.id
-                        ? 'border-brand-600 bg-brand-50/80 text-brand-900 ring-2 ring-brand-500/20'
-                        : 'border-slate-200 text-slate-700 hover:border-slate-300'
+                        ? 'border-[#1B3B2B] bg-[#E8EFEA] text-[#1B3B2B] ring-2 ring-[#1B3B2B]/20'
+                        : 'border-[#EAE4D9] text-[#52665B] hover:border-[#D5E3D8] bg-[#FAF8F5]'
                     }`}
                   >
                     <div className="font-bold text-xs">{opt.name}</div>
-                    <div className="text-[10px] text-slate-500 truncate mt-0.5">{opt.desc}</div>
+                    <div className="text-[10px] text-[#7D9185] truncate mt-0.5">{opt.desc}</div>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* 3. Smart Options */}
-            <div className="space-y-3 pt-2 border-t border-slate-100">
+            <div className="space-y-3 pt-2 border-t border-[#EAE4D9]">
               <label className="flex items-center space-x-3 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={repeatToFill}
                   onChange={(e) => setRepeatToFill(e.target.checked)}
-                  className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 w-4 h-4"
+                  className="rounded border-[#D5E3D8] text-[#1B3B2B] focus:ring-[#1B3B2B] w-4 h-4"
                 />
                 <div>
-                  <span className="text-xs font-bold text-slate-800 block">
+                  <span className="text-xs font-bold text-[#163326] block">
                     Duplicate single photo to fill all {totalSlots} slots
                   </span>
-                  <span className="text-[11px] text-slate-500 block">
+                  <span className="text-[11px] text-[#7D9185] block">
                     Perfect for passport size photos, stamps, or multiple copies of 1 photo
                   </span>
                 </div>
@@ -233,13 +233,13 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
                   type="checkbox"
                   checked={showCutLines}
                   onChange={(e) => setShowCutLines(e.target.checked)}
-                  className="rounded border-slate-300 text-brand-600 focus:ring-brand-500 w-4 h-4"
+                  className="rounded border-[#D5E3D8] text-[#1B3B2B] focus:ring-[#1B3B2B] w-4 h-4"
                 />
                 <div>
-                  <span className="text-xs font-bold text-slate-800 block">
+                  <span className="text-xs font-bold text-[#163326] block">
                     Show scissor cutting guides (Dotted borders)
                   </span>
-                  <span className="text-[11px] text-slate-500 block">
+                  <span className="text-[11px] text-[#7D9185] block">
                     Draws faint gray outlines around each photo for easy scissor trimming
                   </span>
                 </div>
@@ -249,17 +249,17 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
             {/* 4. Margins & Orientation */}
             <div className="grid grid-cols-2 gap-3 pt-2">
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-[#52665B] uppercase mb-1">
                   Spacing Margins
                 </label>
-                <div className="flex border border-slate-200 rounded-xl overflow-hidden text-xs">
+                <div className="flex border border-[#D5E3D8] rounded-xl overflow-hidden text-xs">
                   {['none', 'compact', 'normal'].map((m) => (
                     <button
                       key={m}
                       type="button"
                       onClick={() => setMarginType(m)}
                       className={`flex-1 py-1.5 capitalize font-semibold transition ${
-                        marginType === m ? 'bg-brand-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                        marginType === m ? 'bg-[#1B3B2B] text-white' : 'bg-[#FAF8F5] text-[#52665B] hover:bg-[#EAE4D9]'
                       }`}
                     >
                       {m}
@@ -269,17 +269,17 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-600 uppercase mb-1">
+                <label className="block text-[11px] font-bold text-[#52665B] uppercase mb-1">
                   Sheet Orientation
                 </label>
-                <div className="flex border border-slate-200 rounded-xl overflow-hidden text-xs">
+                <div className="flex border border-[#D5E3D8] rounded-xl overflow-hidden text-xs">
                   {(['portrait', 'landscape'] as const).map((o) => (
                     <button
                       key={o}
                       type="button"
                       onClick={() => setOrientation(o)}
                       className={`flex-1 py-1.5 capitalize font-semibold transition ${
-                        orientation === o ? 'bg-brand-600 text-white' : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
+                        orientation === o ? 'bg-[#1B3B2B] text-white' : 'bg-[#FAF8F5] text-[#52665B] hover:bg-[#EAE4D9]'
                       }`}
                     >
                       {o}
@@ -291,15 +291,15 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
           </div>
 
           {/* Right Column: Visual A4 Canvas Sheet Preview (5 cols) */}
-          <div className="md:col-span-5 flex flex-col items-center justify-center bg-slate-100 rounded-2xl p-5 border border-slate-200">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center space-x-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-brand-600" />
+          <div className="md:col-span-5 flex flex-col items-center justify-center bg-[#FAF8F5] rounded-3xl p-5 border border-[#EAE4D9]">
+            <span className="text-xs font-bold text-[#52665B] uppercase tracking-wider mb-3 flex items-center space-x-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#386B4D]" />
               <span>Live A4 Printable Sheet Preview</span>
             </span>
 
             {/* A4 Sheet Container with exact A4 Ratio */}
             <div
-              className={`bg-white shadow-xl rounded-lg border-2 border-slate-300 relative transition-all duration-300 overflow-hidden flex flex-col justify-between p-3.5 ${
+              className={`bg-white shadow-xl rounded-lg border-2 border-[#D5E3D8] relative transition-all duration-300 overflow-hidden flex flex-col justify-between p-3.5 ${
                 orientation === 'portrait' ? 'w-56 h-80' : 'w-80 h-56'
               }`}
             >
@@ -314,8 +314,8 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
                 {Array.from({ length: totalSlots }).map((_, idx) => (
                   <div
                     key={idx}
-                    className={`relative rounded flex items-center justify-center overflow-hidden bg-slate-50 ${
-                      showCutLines ? 'border border-dashed border-slate-300' : 'border border-slate-100'
+                    className={`relative rounded flex items-center justify-center overflow-hidden bg-[#FAF8F5] ${
+                      showCutLines ? 'border border-dashed border-[#D5E3D8]' : 'border border-[#EAE4D9]'
                     }`}
                   >
                     {previewImgUrl ? (
@@ -325,35 +325,35 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
                         className="w-full h-full object-contain p-0.5"
                       />
                     ) : (
-                      <span className="text-[10px] text-slate-400 font-mono">#{idx + 1}</span>
+                      <span className="text-[10px] text-[#7D9185] font-mono">#{idx + 1}</span>
                     )}
                   </div>
                 ))}
               </div>
 
               {/* Watermark badge */}
-              <div className="text-[9px] text-center text-slate-400 font-mono pt-1">
+              <div className="text-[9px] text-center text-[#7D9185] font-mono pt-1">
                 A4 ({currentLayoutConfig.name} • {orientation})
               </div>
             </div>
 
-            <p className="text-[11px] text-slate-500 mt-4 text-center max-w-xs">
+            <p className="text-[11px] text-[#7D9185] mt-4 text-center max-w-xs">
               Outputs a single, high-resolution printable PDF at standard A4 sizing ready for the printer.
             </p>
           </div>
         </div>
 
         {/* Modal Footer */}
-        <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
-          <div className="text-xs text-slate-500">
-            <span className="font-semibold text-slate-800">{currentLayoutConfig.name}</span> on A4 Sheet
+        <div className="pt-4 border-t border-[#EAE4D9] flex items-center justify-between">
+          <div className="text-xs text-[#52665B]">
+            <span className="font-semibold text-[#163326]">{currentLayoutConfig.name}</span> on A4 Sheet
           </div>
 
           <div className="flex items-center space-x-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-50 transition"
+              className="px-4 py-2.5 rounded-xl border border-[#D5E3D8] text-[#52665B] font-semibold text-xs hover:bg-[#FAF8F5] transition"
             >
               Cancel
             </button>
@@ -362,7 +362,7 @@ export const PhotoLayoutModal: React.FC<PhotoLayoutModalProps> = ({
               type="button"
               onClick={handleGenerate}
               disabled={isGenerating || selectedDocIds.length === 0}
-              className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs transition shadow-md shadow-brand-500/25 disabled:opacity-50 flex items-center space-x-1.5"
+              className="px-6 py-2.5 rounded-xl bg-[#1B3B2B] hover:bg-[#142F22] text-white font-bold text-xs transition shadow-xs disabled:opacity-50 flex items-center space-x-1.5"
             >
               {isGenerating ? (
                 <>
