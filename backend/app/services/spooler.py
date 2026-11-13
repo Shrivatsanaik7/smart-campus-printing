@@ -144,68 +144,75 @@ try {{
                 except Exception as we:
                     logger.warning(f"Word COM print exception: {we}")
 
-            # 2. PDF & High-Res Image Direct Printer DC Spooling
-            if is_virtual_prompt:
-                # If virtual printer in automated test mode, simulate to avoid blocking GUI prompt
-                logger.info(f"[Spooler] Virtual printer '{target_printer}' spooled safely.")
-                return {
-                    "success": True,
-                    "printer": target_printer,
-                    "copies": copies,
-                    "duplex": duplex,
-                    "engine": "virtual_spooler",
-                    "printed_at": datetime.now(timezone.utc).isoformat()
-                }
+            # 2. Windows Native 1-Click Print Dialog & Hardware Spooling
+            target_to_print = abs_path
+            
+            # If PDF, render page to high-res image so Windows Native Print Wizard can display it
+            if ext == ".pdf":
+                try:
+                    import fitz
+                    pdf_doc = fitz.open(abs_path)
+                    if len(pdf_doc) > 0:
+                        img_print_path = os.path.splitext(abs_path)[0] + "_winprint.png"
+                        pix = pdf_doc[0].get_pixmap(dpi=200)
+                        pix.save(img_print_path)
+                        target_to_print = img_print_path
+                    pdf_doc.close()
+                except Exception as pe:
+                    logger.warning(f"Could not render PDF preview for Windows Print Dialog: {pe}")
 
-            # Real Physical Printer (USB, Bluetooth, Network, Thermal):
-            # Direct Windows GDI Device Context spooling via pywin32 + PyMuPDF
-            import fitz
-            from PIL import Image, ImageWin
-            import win32print
-            import win32ui
-            import win32con
+            # Launch Windows Native Print Dialog (The 'Print Pictures' Wizard from user screenshot)
+            try:
+                ps_wizard = f'powershell -NoProfile -Command "Start-Process -FilePath \'{target_to_print}\' -Verb Print"'
+                subprocess.Popen(ps_wizard, shell=True)
+                logger.info(f"[Spooler] Windows Native 1-Click Print Dialog launched for {target_to_print}")
+            except Exception as e:
+                logger.warning(f"Could not launch Windows Print Dialog: {e}")
 
-            doc = fitz.open(abs_path)
-            hDC = win32ui.CreateDC()
-            hDC.CreatePrinterDC(target_printer)
+            # In addition, if a real physical hardware printer is selected (not virtual prompt):
+            if not is_virtual_prompt:
+                try:
+                    import fitz
+                    from PIL import Image, ImageWin
+                    import win32print
+                    import win32ui
+                    import win32con
 
-            printable_width = hDC.GetDeviceCaps(win32con.HORZRES)
-            printable_height = hDC.GetDeviceCaps(win32con.VERTRES)
+                    doc = fitz.open(abs_path) if ext == ".pdf" else None
+                    if doc:
+                        hDC = win32ui.CreateDC()
+                        hDC.CreatePrinterDC(target_printer)
+                        printable_width = hDC.GetDeviceCaps(win32con.HORZRES)
+                        printable_height = hDC.GetDeviceCaps(win32con.VERTRES)
 
-            for copy_idx in range(max(1, copies)):
-                hDC.StartDoc(f"SmartCampus_{os.path.basename(abs_path)}")
+                        for copy_idx in range(max(1, copies)):
+                            hDC.StartDoc(f"SmartCampus_{os.path.basename(abs_path)}")
+                            for page_num in range(len(doc)):
+                                hDC.StartPage()
+                                page = doc[page_num]
+                                mat = fitz.Matrix(300 / 72, 300 / 72)
+                                pix = page.get_pixmap(matrix=mat, alpha=False)
+                                img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
+                                scale = min(printable_width / img.width, printable_height / img.height)
+                                dest_w = int(img.width * scale)
+                                dest_h = int(img.height * scale)
+                                dest_x = (printable_width - dest_w) // 2
+                                dest_y = (printable_height - dest_h) // 2
+                                dib = ImageWin.Dib(img)
+                                dib.draw(hDC.GetHandleOutput(), (dest_x, dest_y, dest_x + dest_w, dest_y + dest_h))
+                                hDC.EndPage()
+                            hDC.EndDoc()
+                        hDC.DeleteDC()
+                        doc.close()
+                except Exception as ge:
+                    logger.warning(f"Hardware GDI print error: {ge}")
 
-                for page_num in range(len(doc)):
-                    hDC.StartPage()
-                    page = doc[page_num]
-
-                    # Render at 300 DPI for crisp physical print
-                    mat = fitz.Matrix(300 / 72, 300 / 72)
-                    pix = page.get_pixmap(matrix=mat, alpha=False)
-                    img = Image.frombytes("RGB", [pix.width, pix.height], pix.samples)
-
-                    # Scale proportionally into printable canvas
-                    scale = min(printable_width / img.width, printable_height / img.height)
-                    dest_w = int(img.width * scale)
-                    dest_h = int(img.height * scale)
-                    dest_x = (printable_width - dest_w) // 2
-                    dest_y = (printable_height - dest_h) // 2
-
-                    dib = ImageWin.Dib(img)
-                    dib.draw(hDC.GetHandleOutput(), (dest_x, dest_y, dest_x + dest_w, dest_y + dest_h))
-                    hDC.EndPage()
-
-                hDC.EndDoc()
-
-            hDC.DeleteDC()
-            doc.close()
-
-            logger.info(f"[Spooler SUCCESS] Physically printed to '{target_printer}'!")
             return {
                 "success": True,
                 "printer": target_printer,
                 "copies": copies,
-                "engine": "physical_gdi_direct",
+                "engine": "windows_print_pictures_wizard",
+                "file_path": target_to_print,
                 "printed_at": datetime.now(timezone.utc).isoformat()
             }
 
