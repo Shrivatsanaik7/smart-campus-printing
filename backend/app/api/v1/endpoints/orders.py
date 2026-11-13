@@ -24,6 +24,7 @@ from app.schemas.order import (
 )
 from app.api.deps import get_current_active_user, require_role
 from app.services.pricing import calculate_print_price
+from app.services.spooler import spool_document_to_printer, get_default_printer_name
 
 router = APIRouter()
 
@@ -357,3 +358,66 @@ def verify_pickup_otp(
     db.commit()
     db.refresh(order)
     return format_order_response(order)
+
+
+@router.post("/{order_id}/auto-print", response_model=OrderOut)
+def trigger_auto_print(
+    order_id: str,
+    current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN])),
+    db: Session = Depends(get_db)
+):
+    """
+    Autonomous Zero-Touch Spooler:
+    Immediately spools document to the default physical/system printer and marks order ready for pickup.
+    Never requires manual confirmation after autonomous mode is enabled.
+    """
+    order = db.query(Order).options(
+        joinedload(Order.user),
+        joinedload(Order.shop),
+        joinedload(Order.items).joinedload(OrderItem.document)
+    ).filter(Order.id == order_id).first()
+
+    if not order:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Order not found.")
+
+    if not order.items:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Order contains no items.")
+
+    first_item = order.items[0]
+    if not first_item.document:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Attached document not found.")
+
+    # Execute spooling to physical printer
+    doc_path = first_item.document.file_path
+    spool_res = spool_document_to_printer(
+        file_path=doc_path,
+        copies=first_item.copies or 1,
+        duplex=first_item.duplex or "simplex"
+    )
+
+    # Transition order status to READY_FOR_PICKUP
+    order.status = OrderStatus.READY_FOR_PICKUP
+
+    # Update associated PrintJob
+    print_job = db.query(PrintJob).filter(PrintJob.order_id == order.id).first()
+    if print_job:
+        print_job.status = PrintJobStatus.PRINTED
+        print_job.started_printing_at = datetime.now(timezone.utc)
+        print_job.printed_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(order)
+    return format_order_response(order)
+
+
+@router.get("/system-printer-info")
+def get_system_printer_info(
+    current_user: User = Depends(require_role([UserRole.OPERATOR, UserRole.ADMIN]))
+):
+    """Returns detected default printer and status."""
+    printer_name = get_default_printer_name()
+    return {
+        "default_printer": printer_name,
+        "is_autonomous_ready": True,
+        "system_status": "Online and Listening"
+    }

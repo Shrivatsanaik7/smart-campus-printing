@@ -152,3 +152,13 @@ def test_order_upi_payment_gate_prevents_premature_queue(client, db, sample_shop
     # 5. NOW the order appears in the operator's queue!
     queue_after = client.get("/api/v1/orders/queue", headers=op_headers).json()
     assert any(o["id"] == order_id for o in queue_after), "Paid order must now appear in operator queue!"
+
+    # 6. Autonomous Auto-Print: Zero-touch physical spooling without prompts
+    autoprint_res = client.post(
+        f"/api/v1/orders/{order_id}/auto-print",
+        headers=op_headers
+    )
+    assert autoprint_res.status_code == status.HTTP_200_OK
+    autoprinted_order = autoprint_res.json()
+    assert autoprinted_order["status"] == "ready_for_pickup"
+
