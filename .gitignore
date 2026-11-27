@@ -26,6 +26,9 @@ uploads/*
 .coverage
 htmlcov/
 
+# Archives
+*.zip
+
 # Node / Frontend
 node_modules/
 dist/
